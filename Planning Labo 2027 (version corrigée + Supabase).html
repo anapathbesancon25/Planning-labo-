@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planning Labo — Janvier 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+    }
+    .schedule-table thead th.sticky-col {
+      z-index: 20;
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- En-tête -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1800px] mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <h1 id="app-title" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Planning Labo — Janvier 2027</h1>
+          <p class="text-xs text-slate-500">Gestion par poste · 29 agents · Rotations & équité 17h30 · Vue équipe mobile</p>
+        </div>
+        <select id="month-selector" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+        </select>
+      </div>
+      <nav class="flex flex-wrap items-center gap-1.5" role="tablist">
+        <button data-tab="planning" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition">
+          1. Planning
+        </button>
+        <button data-tab="skills" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          2. Compétences & Groupes
+        </button>
+        <button data-tab="totals" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          3. Totaux & Équité 17h30
+        </button>
+        <button data-tab="mobile" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          4. Vue Équipe Mobile
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- ONGLET 1 : PLANNING -->
+    <section id="tab-planning" class="tab-panel space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-generate" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            Compléter / Générer le planning
+          </button>
+          <button id="btn-open-abs-modal" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs sm:text-sm font-semibold transition">
+            Importer absences (Excel)
+          </button>
+          <button id="btn-copy-excel" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs sm:text-sm font-semibold transition">
+            Copier pour Excel
+          </button>
+          <button id="btn-copy-selection" class="hidden px-3.5 py-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700 text-xs sm:text-sm font-semibold shadow-sm transition">
+            Copier la sélection
+          </button>
+          <button id="btn-toggle-select-mode" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-xs sm:text-sm font-semibold transition">
+            Sélection multiple : OFF
+          </button>
+          <button id="btn-clear-selection" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs sm:text-sm font-semibold shadow-sm transition">
+            Effacer la sélection
+          </button>
+          <button id="btn-clear-keep-abs" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 text-xs sm:text-sm font-medium transition">
+            Vider (garder absences)
+          </button>
+          <button id="btn-clear-abs-quick" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs sm:text-sm font-medium transition">
+            Effacer toutes les absences
+          </button>
+          <button id="btn-toggle-weekend" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 text-xs sm:text-sm font-medium transition">
+            Afficher Sam/Dim
+          </button>
+          <button id="btn-publish-mobile" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-semibold shadow-sm transition">
+            Envoyer à l'équipe
+          </button>
+        </div>
+      </div>
+
+      <!-- Bandeau fixe au-dessus du tableau pour les agents non affectés -->
+      <div id="unassigned-bar" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+          <div>
+            <div id="unassigned-title" class="text-xs font-bold text-indigo-950">Non affectés</div>
+            <div class="text-[11px] text-indigo-700">Glissez une vignette vers un poste</div>
+          </div>
+          <button id="unassigned-close" class="sm:hidden text-indigo-500 hover:text-indigo-800 text-lg leading-none px-1">&times;</button>
+        </div>
+        <div id="unassigned-grid" class="flex-1 flex flex-wrap gap-1.5 items-center"></div>
+        <button id="unassigned-close-desktop" class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-full text-indigo-500 hover:bg-indigo-100 hover:text-indigo-800 text-lg leading-none shrink-0" title="Fermer">&times;</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[72vh]">
+          <table class="schedule-table w-full border-collapse text-xs">
+            <thead id="schedule-thead" class="sticky top-0 z-20"></thead>
+            <tbody id="schedule-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : COMPÉTENCES & GROUPES -->
+    <section id="tab-skills" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Compétences & Groupes</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Cliquez sur un agent pour l'ajouter ou le retirer d'un groupe. Les modifications sont sauvegardées automatiquement.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-skills" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold transition">
+            Exporter (JSON)
+          </button>
+          <button id="btn-import-skills" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold transition">
+            Importer (JSON)
+          </button>
+          <button id="btn-reset-skills" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 text-xs font-medium transition">
+            Réinitialiser les groupes par défaut
+          </button>
+        </div>
+      </div>
+      <div id="skills-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ONGLET 3 : TOTAUX & ÉQUITÉ 17H30 -->
+    <section id="tab-totals" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="totals-title" class="text-base font-bold text-slate-900">Totaux Janvier 2027 & Équité 17h30</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Suivi du nombre de jours affectés, absences, 17h30 ext (L68) et 17h30 recep (L69) par rapport à la cible annuelle.</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="totals-scope-month" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">Mois en cours</button>
+          <button id="totals-scope-year" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Récap Annuel 2027</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <th class="px-3 py-2.5 text-left">Agent</th>
+                <th class="px-3 py-2.5 text-center">Jours en poste</th>
+                <th class="px-3 py-2.5 text-center">Absences</th>
+                <th class="px-3 py-2.5 text-center bg-yellow-50 text-yellow-800">L68 (17h30 ext)</th>
+                <th class="px-3 py-2.5 text-center bg-orange-50 text-orange-800">L69 (17h30 recep)</th>
+                <th id="totals-col-sum" class="px-3 py-2.5 text-center">Total 17h30</th>
+                <th class="px-3 py-2.5 text-center">Cible Mensuelle</th>
+                <th class="px-3 py-2.5 text-center">Cible Annuelle</th>
+              </tr>
+            </thead>
+            <tbody id="totals-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900">Répartition détaillée par poste (Agent × Poste)</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Nombre de jours affectés par chaque agent sur chaque poste du planning.</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+          <table class="w-full border-collapse text-[11px]">
+            <thead id="totals-posts-thead" class="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200"></thead>
+            <tbody id="totals-posts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : VUE ÉQUIPE MOBILE -->
+    <section id="tab-mobile" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Vue Équipe Mobile</h2>
+          <p class="text-xs text-slate-500">Consultation rapide du planning par agent ou par journée.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobile-mode-agent" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">Par agent</button>
+          <button id="mobile-mode-day" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Par jour</button>
+          <button id="mobile-mode-month" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Mois complet</button>
+        </div>
+      </div>
+      <div id="mobile-content" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Popover de sélection de cellule -->
+  <div id="cell-popover" class="hidden fixed z-50 w-72 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3 space-y-2.5">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="popover-title" class="text-xs font-bold text-slate-900">Poste</div>
+        <div id="popover-subtitle" class="text-[11px] text-slate-500">Jour</div>
+      </div>
+      <button id="popover-close" class="text-slate-400 hover:text-slate-600 text-lg leading-none px-1">&times;</button>
+    </div>
+
+    <div id="popover-agent-grid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto py-1"></div>
+
+    <div class="flex flex-col gap-1.5 pt-2 border-t border-slate-100">
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+        <input type="checkbox" id="popover-gray" class="rounded border-slate-300 text-slate-500 focus:ring-slate-500" />
+        <span>⬜ Case grisée (personne / fermé)</span>
+      </label>
+      <label id="popover-red-wrap" class="hidden flex items-center gap-2 text-xs text-red-700 cursor-pointer select-none">
+        <input type="checkbox" id="popover-red" class="rounded border-slate-300 text-red-500 focus:ring-red-500" />
+        <span>🔴 Technique particulière (L28)</span>
+      </label>
+      <label id="popover-yellow-wrap" class="hidden flex items-center gap-2 text-xs text-yellow-700 cursor-pointer select-none">
+        <input type="checkbox" id="popover-yellow" class="rounded border-slate-300 text-yellow-500 focus:ring-yellow-500" />
+        <span>🟡 Report 17h30 ext (L68)</span>
+      </label>
+      <label id="popover-orange-wrap" class="hidden flex items-center gap-2 text-xs text-orange-700 cursor-pointer select-none">
+        <input type="checkbox" id="popover-orange" class="rounded border-slate-300 text-orange-500 focus:ring-orange-500" />
+        <span>🟠 Report 17h30 recep (L69)</span>
+      </label>
+    </div>
+
+    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+      <button id="popover-clear" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition">
+        Vider la case
+      </button>
+      <button id="popover-close-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-medium transition">
+        Fermer
+      </button>
+    </div>
+  </div>
+
+  <!-- Modale Import Absences -->
+  <div id="abs-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Importer les absences depuis Excel</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Collez une plage de cellules (lignes = créneaux ABS, colonnes = jours ouvrés du mois, séparés par des tabulations).</p>
+        </div>
+        <button id="abs-modal-close" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <textarea id="abs-paste-area" rows="8" placeholder="Ex: AB&#9;CD&#9;&#9;EF&#10;MC&#9;&#9;SZ&#9;MC"
+        class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-clear-all-abs" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold transition">
+          Effacer toutes les absences
+        </button>
+        <div class="flex gap-2">
+          <button id="abs-modal-cancel" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-medium transition">
+            Annuler
+          </button>
+          <button id="btn-apply-abs-paste" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-semibold transition">
+            Importer la plage
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'planning_labo_jan2027_v3';
+
+    const ALL_AGENTS = [
+      'FB', 'AB', 'AR', 'MC', 'MSS', 'CAM', 'CD', 'AF', 'ML', 'SZ', 'CB', 'LT',
+      'MJ', 'LC', 'DL', 'EA', 'MCH', 'AN', 'MF', 'BL', 'CF', 'MR', 'MBI', 'LB',
+      'SM', 'GD', 'CW', 'MO', 'TS'
+    ];
+
+    const FIVE_DAY_BLOCK_POSTS = ['L14', 'L15', 'L32', 'L33', 'L37', 'L38', 'L39', 'L40'];
+    const MACRO_2J3J_POSTS = ['L6', 'L7', 'L8', 'L9', 'L10'];
+    const DOUBLE_BOOKING_POSTS = ['L17', 'L18'];
+    const EXCLUDED_L69_AGENTS = ['LT'];
+
+    const TARGET_1730_ANNUAL = {
+      AB: 23, AR: 23, MC: 23, MSS: 23, CAM: 23, CD: 23, AF: 23,
+      ML: 18, SZ: 18, CB: 18, LT: 15, MJ: 18, LC: 15,
+      DL: 20, EA: 20, MCH: 20, AN: 20, MF: 20, BL: 20, CF: 20, MR: 20,
+      MBI: 18, LB: 18, SM: 18, GD: 0, CW: 0, MO: 0, FB: 0, TS: 0
+    };
+
+    const AGENT_PRIORITIES = {
+      FB:  ['L5'],
+      TS:  ['L40'],
+      AB:  ['L8','L7','L9','L6','L14','L15'],
+      AR:  ['L8','L7','L9','L10','L6'],
+      MC:  ['L8','L7','L9','L10','L6'],
+      MSS: ['L8','L7','L9','L10','L6'],
+      CAM: ['L8','L7','L9','L6','L14','L15'],
+      CD:  ['L20','L21','L22','L6'],
+      AF:  ['L8','L7','L9','L10','L6'],
+      ML:  ['L14','L15','L24','L6'],
+      SZ:  ['L14','L15','L6'],
+      CB:  ['L14','L15','L21','L6'],
+      LT:  ['L41','L40','L20','L25','L26','L6'],
+      MJ:  ['L10','L7','L9','L20','L6','L11'],
+      LC:  ['L10','L6'],
+      DL:  ['L24','L23','L21'],
+      EA:  ['L24','L23','L21','L20'],
+      MCH: ['L43','L24','L23','L22','L21','L20'],
+      AN:  ['L24','L23','L21','L20'],
+      MF:  ['L24','L20','L25','L26'],
+      BL:  ['L22','L23','L20','L21'],
+      CF:  ['L24','L22','L23','L20','L21'],
+      MR:  ['L21','L20','L25','L26'],
+      MBI: ['L32','L33','L25','L26'],
+      LB:  ['L32','L33','L25','L26'],
+      SM:  ['L32','L33','L24','L25','L26'],
+      GD:  ['L39','L38','L37','L40'],
+      CW:  ['L39','L38','L37','L40'],
+      MO:  ['L39','L38','L37','L40']
+    };
+
+    const SECTORS = {
+      macro: { label: 'Accueil / Macroscopie (L5–L13)', headerBg: 'bg-blue-50 text-blue-800', badge: 'bg-blue-50 text-blue-800 border-blue-200' },
+      ihc:   { label: 'IHC / IF (L14–L19)', headerBg: 'bg-violet-50 text-violet-800', badge: 'bg-violet-50 text-violet-800 border-violet-200' },
+      micro: { label: 'Microtomie (L20–L31)', headerBg: 'bg-emerald-50 text-emerald-800', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      biomo: { label: 'Bio Mol / Tumo (L32–L36)', headerBg: 'bg-amber-50 text-amber-800', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+      cyto:  { label: 'Cytologie (L37–L42)', headerBg: 'bg-cyan-50 text-cyan-800', badge: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+      other: { label: 'Autres & Tâches transversales (L43–L50)', headerBg: 'bg-slate-100 text-slate-700', badge: 'bg-slate-100 text-slate-800 border-slate-200' },
+      late:  { label: 'Fermetures 17h30 (L68–L69)', headerBg: 'bg-yellow-50 text-yellow-900', badge: 'bg-yellow-50 text-yellow-900 border-yellow-200' }
+    };
+
+    const SKILL_GROUPS_META = [
+      { key: 'L5',     label: 'Réception (L5)' },
+      { key: 'L6',     label: 'Ext/Tumo 9H15 (L6)' },
+      { key: 'L7',     label: 'Délég méd/Aide Mac (L7)' },
+      { key: 'L8',     label: 'Macro 1 7H (L8)' },
+      { key: 'L9',     label: 'Macro 2 8H (L9)' },
+      { key: 'L10',    label: 'Biopsies 8H45 (L10)' },
+      { key: 'L11',    label: 'Placenta (L11)' },
+      { key: 'L14',    label: 'IHC 8H (L14)' },
+      { key: 'L15',    label: 'IF 8H30 (L15)' },
+      { key: 'L20',    label: 'I/Rec 7H30 (L20)' },
+      { key: 'L21',    label: 'Norm 8H45 (L21)' },
+      { key: 'L22',    label: 'SCAN 8H45 (L22)' },
+      { key: 'L23',    label: 'Spé 8H30 (L23)' },
+      { key: 'L24',    label: 'Biop 8H30 (L24)' },
+      { key: 'L25_27', label: 'Microtomie (L25–L27)' },
+      { key: 'L28',    label: 'Coloration muscle (L28)' },
+      { key: 'L32',    label: 'Bio Mol 8H (L32)' },
+      { key: 'L33',    label: 'Tumo/Protocoles (L33)' },
+      { key: 'L34',    label: 'Qualité (L34)' },
+      { key: 'L37_39', label: 'Cyto Lecture (L37–L39)' },
+      { key: 'L40',    label: 'Technique Cyto (L40)' },
+      { key: 'L43',    label: 'Informatique (L43)' },
+      { key: 'L45',    label: 'Polyvalence / Tâches transv. (L45–L50)' }
+    ];
+
+    const DEFAULT_SKILLS = {
+      L5:     ['FB', 'AB', 'CAM', 'AR', 'MC', 'MSS', 'CD', 'AF', 'ML', 'SZ', 'CF', 'BL', 'MF', 'AN', 'MCH', 'EA', 'DL', 'LC', 'MJ', 'LT', 'CB', 'MR', 'MBI', 'LB', 'SM', 'GD', 'CW', 'MO', 'TS'],
+      L6:     ['AB', 'AR', 'MC', 'MSS', 'CAM', 'CD', 'AF', 'ML', 'SZ', 'CB', 'LT', 'MJ', 'LC'],
+      L7:     ['AB', 'AR', 'MC', 'MSS', 'CAM', 'AF', 'MJ'],
+      L8:     ['AB', 'AR', 'MC', 'MSS', 'CAM', 'AF'],
+      L9:     ['AB', 'AR', 'MC', 'MSS', 'CAM', 'AF', 'MJ'],
+      L10:    ['AR', 'MC', 'MSS', 'AF', 'MJ', 'LC'],
+      L11:    ['MJ'],
+      L14:    ['AB', 'CAM', 'ML', 'SZ', 'CB'],
+      L15:    ['AB', 'CAM', 'ML', 'SZ', 'CB'],
+      L20:    ['CD', 'LT', 'MJ', 'EA', 'MCH', 'AN', 'MF', 'BL', 'CF', 'MR', 'SM'],
+      L21:    ['CD', 'CB', 'DL', 'EA', 'MCH', 'AN', 'BL', 'CF', 'MR'],
+      L22:    ['CD', 'MCH', 'BL', 'CF', 'CAM'],
+      L23:    ['DL', 'EA', 'MCH', 'AN', 'BL', 'CF'],
+      L24:    ['ML', 'DL', 'EA', 'MCH', 'AN', 'MF', 'CF', 'SM'],
+      L25_27: ['LT', 'MF', 'MR', 'MBI', 'LB', 'SM', 'CD', 'DL', 'EA', 'MCH', 'AN', 'BL', 'CF', 'CAM', 'ML', 'SZ', 'CB'],
+      L28:    ['DL', 'MCH', 'MR'],
+      L32:    ['MBI', 'LB', 'SM'],
+      L33:    ['MBI', 'LB', 'SM'],
+      L34:    ['MBI', 'LB', 'SM'],
+      L37_39: ['GD', 'CW', 'MO', 'LT'],
+      L40:    ['TS', 'GD', 'CW', 'MO', 'LT'],
+      L43:    ['MCH'],
+      L45:    ['FB', 'AB', 'AR', 'MC', 'MSS', 'CAM', 'CD', 'AF', 'ML', 'SZ', 'CB', 'LT', 'MJ', 'LC', 'DL', 'EA', 'MCH', 'AN', 'MF', 'BL', 'CF', 'MR', 'MBI', 'LB', 'SM', 'GD', 'CW', 'MO', 'TS']
+    };
+
+    const POSTS = [
+      { id: 'L5',  name: 'Réception',               sector: 'macro', skillKey: 'L5',     required: true },
+      { id: 'L6',  name: 'Ext/Tumo 9H15',           sector: 'macro', skillKey: 'L6',     required: true },
+      { id: 'L7',  name: 'Délég méd/Aide Mac',      sector: 'macro', skillKey: 'L7',     required: false },
+      { id: 'L8',  name: 'Macro 1 7H',              sector: 'macro', skillKey: 'L8',     required: true },
+      { id: 'L9',  name: 'Macro 2 8H',              sector: 'macro', skillKey: 'L9',     required: false },
+      { id: 'L10', name: 'Biopsies 8H45',           sector: 'macro', skillKey: 'L10',    required: true },
+      { id: 'L11', name: 'Placenta',                sector: 'macro', skillKey: 'L11',    required: false },
+      { id: 'L12', name: 'Formation Macro',         sector: 'macro', skillKey: 'L45',    isSpacer: true },
+      { id: 'L13', name: 'Réserve Macro',           sector: 'macro', skillKey: 'L45',    isSpacer: true },
+
+      { id: 'L14', name: 'IHC 8H',                  sector: 'ihc',   skillKey: 'L14',    required: true },
+      { id: 'L15', name: 'IF 8H30',                 sector: 'ihc',   skillKey: 'L15',    required: true },
+      { id: 'L16', name: 'Réserve IHC',             sector: 'ihc',   skillKey: 'L45',    isSpacer: true },
+      { id: 'L17', name: 'Midi réception 1',        sector: 'ihc',   skillKey: 'L5',     required: false },
+      { id: 'L18', name: '',                        sector: 'ihc',   skillKey: 'L5',     isSpacer: true },
+      { id: 'L19', name: 'Réserve IF',              sector: 'ihc',   skillKey: 'L45',    isSpacer: true },
+
+      { id: 'L20', name: 'I/Rec 7H30',              sector: 'micro', skillKey: 'L20',    required: true },
+      { id: 'L21', name: 'Norm 8H45',               sector: 'micro', skillKey: 'L21',    required: true },
+      { id: 'L22', name: 'SCAN 8H45',               sector: 'micro', skillKey: 'L22',    required: false },
+      { id: 'L23', name: 'Spé 8H30',                sector: 'micro', skillKey: 'L23',    required: true },
+      { id: 'L24', name: 'Biop 8H30',               sector: 'micro', skillKey: 'L24',    required: true },
+      { id: 'L25', name: 'Microtomie 1',            sector: 'micro', skillKey: 'L25_27', required: false },
+      { id: 'L26', name: 'Microtomie 2',            sector: 'micro', skillKey: 'L25_27', required: false },
+      { id: 'L27', name: 'Renfort Microtomie',      sector: 'micro', skillKey: 'L25_27', required: false },
+      { id: 'L28', name: 'Coloration muscle',       sector: 'micro', skillKey: 'L28',    required: false },
+      { id: 'L29', name: 'Réserve Micro 1',         sector: 'micro', skillKey: 'L45',    isSpacer: true },
+      { id: 'L30', name: 'Réserve Micro 2',         sector: 'micro', skillKey: 'L45',    isSpacer: true },
+      { id: 'L31', name: 'Réserve Micro 3',         sector: 'micro', skillKey: 'L45',    isSpacer: true },
+
+      { id: 'L32', name: 'Bio Mol 8H',              sector: 'biomo', skillKey: 'L32',    required: true },
+      { id: 'L33', name: 'Tumo/Protocoles',         sector: 'biomo', skillKey: 'L33',    required: false },
+      { id: 'L34', name: 'Qualité',                 sector: 'biomo', skillKey: 'L34',    required: false },
+      { id: 'L35', name: 'Réserve Bio Mol 1',       sector: 'biomo', skillKey: 'L45',    isSpacer: true },
+      { id: 'L36', name: 'Réserve Bio Mol 2',       sector: 'biomo', skillKey: 'L45',    isSpacer: true },
+
+      { id: 'L37', name: 'Cyto Lecture 1',          sector: 'cyto',  skillKey: 'L37_39', required: false },
+      { id: 'L38', name: 'Cyto Lecture 2',          sector: 'cyto',  skillKey: 'L37_39', required: false },
+      { id: 'L39', name: 'Cyto Lecture 3',          sector: 'cyto',  skillKey: 'L37_39', required: true },
+      { id: 'L40', name: 'Technique Cyto',          sector: 'cyto',  skillKey: 'L40',    required: true },
+      { id: 'L41', name: 'Formation Cyto',          sector: 'cyto',  skillKey: 'L41',    required: false },
+      { id: 'L42', name: 'Réserve Cyto',            sector: 'cyto',  skillKey: 'L45',    isSpacer: true },
+
+      { id: 'L43', name: 'Informatique',            sector: 'other', skillKey: 'L43',    required: false },
+      { id: 'L44', name: 'Réserve transversale',    sector: 'other', skillKey: 'L45',    isSpacer: true },
+      { id: 'L45', name: 'Tâche transversale 1',    sector: 'other', skillKey: 'L45',    required: false },
+      { id: 'L46', name: 'Tâche transversale 2',    sector: 'other', skillKey: 'L45',    required: false },
+      { id: 'L47', name: 'Tâche transversale 3',    sector: 'other', skillKey: 'L45',    required: false },
+      { id: 'L48', name: 'Tâche transversale 4',    sector: 'other', skillKey: 'L45',    required: false },
+      { id: 'L49', name: 'Tâche transversale 5',    sector: 'other', skillKey: 'L45',    required: false },
+      { id: 'L50', name: 'Tâche transversale 6',    sector: 'other', skillKey: 'L45',    required: false },
+
+      { id: 'L68', name: '17h30 ext',               sector: 'late',  skillKey: 'L6',     isLate: true, required: true },
+      { id: 'L69', name: '17h30 recep',             sector: 'late',  skillKey: 'L25_27', isLate: true, required: true }
+    ];
+
+    const SHORT_POST_LABELS = {
+      L5: 'Récep', L6: 'Ext', L7: 'Délég', L8: 'Mac 1', L9: 'Mac 2', L10: 'Biops',
+      L11: 'Plac', L12: 'Form', L13: 'Rsv Mac', L14: 'IHC', L15: 'IF', L16: 'Rsv IHC',
+      L17: 'Midi 1', L18: 'Midi 2', L19: 'Rsv IF', L20: 'I/Rec', L21: 'Norm', L22: 'SCAN',
+      L23: 'Spé', L24: 'Biop', L25: 'Mic 1', L26: 'Mic 2', L27: 'Renf', L28: 'Muscle',
+      L29: 'Rsv Mic 1', L30: 'Rsv Mic 2', L31: 'Rsv Mic 3', L32: 'BioMol', L33: 'Tumo',
+      L34: 'Qual', L35: 'Rsv BM 1', L36: 'Rsv BM 2', L37: 'Cyto 1', L38: 'Cyto 2',
+      L39: 'Cyto 3', L40: 'Tech Cy', L41: 'Form Cy', L42: 'Rsv Cy', L43: 'Info',
+      L44: 'Rsv Trsv', L45: 'Trsv 1', L46: 'Trsv 2', L47: 'Trsv 3', L48: 'Trsv 4',
+      L49: 'Trsv 5', L50: 'Trsv 6', L68: '17h30 ext', L69: '17h30 rec'
+    };
+
+    const MOBILE_AGENT_POST_LABELS = {
+      L5: 'recep', L6: 'ext', L7: 'deleg', L8: 'mac1', L9: 'mac2', L10: 'macbiop',
+      L11: 'plac', L12: 'form mac', L13: 'rsv mac', L14: 'ihc', L15: 'if', L16: 'rsv ihc',
+      L17: 'midi rec 1', L18: 'midi rec 2', L19: 'rsv if', L20: 'i/rec', L21: 'norm',
+      L22: 'scan', L23: 'spé', L24: 'mic biop', L25: 'mic1', L26: 'mic2', L27: 'renf mic',
+      L28: 'muscle', L29: 'rsv mic 1', L30: 'rsv mic 2', L31: 'rsv mic 3', L32: 'biomol',
+      L33: 'tumo', L34: 'qual', L35: 'rsv bm 1', L36: 'rsv bm 2', L37: 'cyto 1',
+      L38: 'cyto 2', L39: 'cyto 3', L40: 'tech cyto', L41: 'form cyto', L42: 'rsv cyto',
+      L43: 'info', L44: 'rsv trsv', L45: 'trsv 1', L46: 'trsv 2', L47: 'trsv 3',
+      L48: 'trsv 4', L49: 'trsv 5', L50: 'trsv 6', L68: '17h30 ext', L69: '17h30 rec'
+    };
+
+    const MONTHS_2027 = [
+      { key: '2027-01', label: 'Janvier 2027',   short: 'Janv.', monthIdx: 0 },
+      { key: '2027-02', label: 'Février 2027',   short: 'Févr.', monthIdx: 1 },
+      { key: '2027-03', label: 'Mars 2027',      short: 'Mars',  monthIdx: 2 },
+      { key: '2027-04', label: 'Avril 2027',     short: 'Avr.',  monthIdx: 3 },
+      { key: '2027-05', label: 'Mai 2027',       short: 'Mai',   monthIdx: 4 },
+      { key: '2027-06', label: 'Juin 2027',      short: 'Juin',  monthIdx: 5 },
+      { key: '2027-07', label: 'Juillet 2027',   short: 'Juil.', monthIdx: 6 },
+      { key: '2027-08', label: 'Août 2027',      short: 'Août',  monthIdx: 7 },
+      { key: '2027-09', label: 'Septembre 2027', short: 'Sept.', monthIdx: 8 },
+      { key: '2027-10', label: 'Octobre 2027',   short: 'Oct.',  monthIdx: 9 },
+      { key: '2027-11', label: 'Novembre 2027',  short: 'Nov.',  monthIdx: 10 },
+      { key: '2027-12', label: 'Décembre 2027',  short: 'Déc.',  monthIdx: 11 }
+    ];
+
+    const DAY_NAMES_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+    const DAY_NAMES_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+    function getISOWeekNumber(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function buildMonthDays(monthKey) {
+      const meta = MONTHS_2027.find(m => m.key === monthKey) || MONTHS_2027[0];
+      let firstMonday = 1;
+      while (new Date(2027, meta.monthIdx, firstMonday).getDay() !== 1 && firstMonday <= 7) {
+        firstMonday++;
+      }
+      const days = [];
+      const weekDayIds = [];
+      let wIdx = 0;
+      let dIdx = 0;
+      let cur = new Date(2027, meta.monthIdx, firstMonday);
+      while (cur.getMonth() === meta.monthIdx && cur.getFullYear() === 2027) {
+        wIdx++;
+        const isoWeek = getISOWeekNumber(cur);
+        const parity = isoWeek % 2 === 0 ? 'Paire' : 'Impaire';
+        for (let k = 0; k < 5; k++) {
+          const dt = new Date(cur);
+          dt.setDate(cur.getDate() + k);
+          const id = `d${dIdx}`;
+          const mShort = MONTHS_2027[dt.getMonth()]?.short || meta.short;
+          days.push({
+            id,
+            label: `${DAY_NAMES_SHORT[dt.getDay()]} ${dt.getDate()}`,
+            full: `${DAY_NAMES_FULL[dt.getDay()]} ${dt.getDate()} ${mShort}`,
+            week: wIdx,
+            isoWeek,
+            parity
+          });
+          weekDayIds.push(id);
+          dIdx++;
+        }
+        weekDayIds.push(`w${wIdx}s`, `w${wIdx}d`);
+        cur.setDate(cur.getDate() + 7);
+      }
+      return { days, weekDayIds, weeksCount: wIdx, meta };
+    }
+
+    let currentMonthKey = '2027-01';
+    let totalsScope = 'month';
+    let DAYS = [];
+    let ALL_WEEK_DAY_IDS = [];
+    let WEEKS_COUNT = 4;
+
+    function applyMonthMeta(monthKey) {
+      currentMonthKey = monthKey;
+      const built = buildMonthDays(monthKey);
+      DAYS = built.days;
+      ALL_WEEK_DAY_IDS = built.weekDayIds;
+      WEEKS_COUNT = built.weeksCount;
+      const titleEl = document.getElementById('app-title');
+      if (titleEl) titleEl.textContent = `Planning Labo — ${built.meta.label}`;
+      const selEl = document.getElementById('month-selector');
+      if (selEl && selEl.value !== monthKey) selEl.value = monthKey;
+      if (!DAYS.some(d => d.id === state.mobileDay)) state.mobileDay = DAYS[0]?.id || 'd0';
+    }
+
+    let state = {
+      currentMonth: '2027-01',
+      months: {},
+      grid: {},
+      customLabels: {},
+      showWeekend: true,
+      absences: {},
+      skills: JSON.parse(JSON.stringify(DEFAULT_SKILLS)),
+      mobileMode: 'agent',
+      mobileAgent: 'AB',
+      mobileDay: 'd0',
+      published: null
+    };
+
+    let activePopoverCell = null;
+    let lastFocusedTarget = null;
+    let fillDragState = null;
+    let selectionRange = null;
+    let selectedCells = new Set();
+    let multiSelectMode = false;
+    let isDraggingSelection = false;
+    let draggedAgentSource = null;
+    let activeUnassignedDayId = null;
+    let dragHasMoved = false;
+
+    const ORANGE_ALLOWED_POSTS = new Set([
+      'L20', 'L21', 'L22', 'L23', 'L24', 'L25', 'L26', 'L27', 'L28', 'L29', 'L30', 'L31',
+      'L32', 'L33', 'L34', 'L35', 'L36',
+      'L43', 'L45', 'L46', 'L47', 'L48', 'L49', 'L50'
+    ]);
+
+    function isAgentEligibleForOrange(agent, postId) {
+      if (!agent || !postId) return false;
+      const l6Group = state.skills.L6 || [];
+      if (EXCLUDED_L69_AGENTS.includes(agent) || l6Group.includes(agent)) return false;
+      return ORANGE_ALLOWED_POSTS.has(postId);
+    }
+
+    function getShortPostLabel(post) {
+      const custom = state.customLabels[post.id];
+      if (custom && custom.trim()) return custom.trim().slice(0, 9);
+      return SHORT_POST_LABELS[post.id] || post.name.slice(0, 9) || post.id;
+    }
+
+    function getMobilePostLabel(post) {
+      const custom = state.customLabels[post.id];
+      if (custom && custom.trim()) return custom.trim().toLowerCase();
+      return MOBILE_AGENT_POST_LABELS[post.id] || (post.name || post.id).toLowerCase();
+    }
+
+    function cellKey(rowIdx, colIdx) {
+      return `${rowIdx}:${colIdx}`;
+    }
+
+    function getSelectedCoords() {
+      const map = new Map();
+      selectedCells.forEach(k => {
+        const [r, c] = k.split(':').map(Number);
+        if (!Number.isNaN(r) && !Number.isNaN(c)) map.set(k, { r, c });
+      });
+      if (selectionRange) {
+        const rMin = Math.max(0, Math.min(selectionRange.startRow, selectionRange.endRow));
+        const rMax = Math.min(POSTS.length - 1, Math.max(selectionRange.startRow, selectionRange.endRow));
+        const cMin = Math.max(0, Math.min(selectionRange.startCol, selectionRange.endCol));
+        const cMax = Math.min(DAYS.length - 1, Math.max(selectionRange.startCol, selectionRange.endCol));
+        for (let r = rMin; r <= rMax; r++) {
+          for (let c = cMin; c <= cMax; c++) {
+            const key = cellKey(r, c);
+            if (!map.has(key)) map.set(key, { r, c });
+          }
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function isCellSelected(rowIdx, colIdx) {
+      if (selectedCells.has(cellKey(rowIdx, colIdx))) return true;
+      if (!selectionRange) return false;
+      const rMin = Math.min(selectionRange.startRow, selectionRange.endRow);
+      const rMax = Math.max(selectionRange.startRow, selectionRange.endRow);
+      const cMin = Math.min(selectionRange.startCol, selectionRange.endCol);
+      const cMax = Math.max(selectionRange.startCol, selectionRange.endCol);
+      return rowIdx >= rMin && rowIdx <= rMax && colIdx >= cMin && colIdx <= cMax;
+    }
+
+    function updateCopySelectionBtn() {
+      const count = getSelectedCoords().length;
+      const copyBtn = document.getElementById('btn-copy-selection');
+      const clearBtn = document.getElementById('btn-clear-selection');
+      if (copyBtn) {
+        copyBtn.classList.toggle('hidden', count === 0);
+        copyBtn.textContent = count > 0 ? `Copier la sélection (${count})` : 'Copier la sélection';
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', count === 0);
+        clearBtn.textContent = count > 0 ? `Effacer la sélection (${count})` : 'Effacer la sélection';
+      }
+    }
+
+    function mapAbsencePasteSlot(startDayId, visualOffset) {
+      const buildSlotList = () => {
+        const list = [];
+        for (let w = 1; w <= WEEKS_COUNT; w++) {
+          const wDays = DAYS.filter(d => d.week === w);
+          wDays.forEach(d => list.push({ kind: 'weekday', dayId: d.id }));
+          if (state.showWeekend) {
+            list.push({ kind: 'we', dayId: `w${w}s` });
+            list.push({ kind: 'we', dayId: `w${w}d` });
+          }
+        }
+        return list;
+      };
+      const slots = buildSlotList();
+      const startIdx = Math.max(0, slots.findIndex(s => s.dayId === startDayId));
+      return slots[startIdx + visualOffset] || null;
+    }
+
+    function saveCurrentMonthIntoMap() {
+      if (!state.months) state.months = {};
+      state.months[currentMonthKey] = {
+        grid: state.grid,
+        absences: state.absences,
+        published: state.published
+      };
+    }
+
+    function ensureMonthData(monthKey) {
+      if (!state.months) state.months = {};
+      if (!state.months[monthKey]) {
+        state.months[monthKey] = { grid: {}, absences: {}, published: null };
+      }
+      const m = state.months[monthKey];
+      POSTS.forEach(p => { if (!m.grid[p.id]) m.grid[p.id] = {}; });
+      const { weekDayIds } = buildMonthDays(monthKey);
+      weekDayIds.forEach(id => { if (!Array.isArray(m.absences[id])) m.absences[id] = []; });
+      return m;
+    }
+
+    function switchMonth(monthKey) {
+      saveCurrentMonthIntoMap();
+      applyMonthMeta(monthKey);
+      state.currentMonth = monthKey;
+      const m = ensureMonthData(monthKey);
+      state.grid = m.grid;
+      state.absences = m.absences;
+      state.published = m.published || null;
+      selectedCells.clear();
+      selectionRange = null;
+      activeUnassignedDayId = null;
+      if (unassignedBar) unassignedBar.classList.add('hidden');
+      closePopover();
+      saveState();
+      renderAll();
+      showToast(`${MONTHS_2027.find(x => x.key === monthKey)?.label || monthKey} chargé (${WEEKS_COUNT} semaines)`);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.customLabels = parsed.customLabels || {};
+          state.showWeekend = parsed.showWeekend !== undefined ? !!parsed.showWeekend : true;
+          state.skills = parsed.skills || JSON.parse(JSON.stringify(DEFAULT_SKILLS));
+          state.mobileAgent = parsed.mobileAgent || 'AB';
+          state.mobileDay = parsed.mobileDay || 'd0';
+          state.currentMonth = parsed.currentMonth || '2027-01';
+          if (parsed.months && typeof parsed.months === 'object') {
+            state.months = parsed.months;
+          } else {
+            state.months = {
+              '2027-01': {
+                grid: parsed.grid || {},
+                absences: parsed.absences || {},
+                published: parsed.published || null
+              }
+            };
+          }
+        }
+      } catch (e) {
+        console.warn('Lecture localStorage impossible:', e);
+      }
+      applyMonthMeta(state.currentMonth || '2027-01');
+      const m = ensureMonthData(currentMonthKey);
+      state.grid = m.grid;
+      state.absences = m.absences;
+      state.published = m.published || null;
+    }
+
+    function saveState() {
+      saveCurrentMonthIntoMap();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentMonth: currentMonthKey,
+          months: state.months,
+          customLabels: state.customLabels,
+          showWeekend: state.showWeekend,
+          skills: state.skills,
+          mobileAgent: state.mobileAgent,
+          mobileDay: state.mobileDay
+        }));
+      } catch (e) {
+        console.warn('Sauvegarde localStorage impossible:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-enter bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg pointer-events-auto';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function isAbsent(agent, dayId) {
+      return (state.absences[dayId] || []).includes(agent);
+    }
+
+    function getAssignedAgentsForDay(dayId, excludePostId = null) {
+      const set = new Set();
+      POSTS.forEach(p => {
+        if (p.isLate || DOUBLE_BOOKING_POSTS.includes(p.id) || p.id === excludePostId) return;
+        const a = state.grid[p.id]?.[dayId]?.agent;
+        if (a) set.add(a);
+      });
+      return set;
+    }
+
+    function clearPostCell(postId, dayId) {
+      const prevCell = state.grid[postId]?.[dayId] || {};
+      state.grid[postId][dayId] = {};
+      if (prevCell.orange && state.grid.L69?.[dayId]?.agent === prevCell.agent) {
+        state.grid.L69[dayId] = {};
+      }
+      if (prevCell.yellow && state.grid.L68?.[dayId]?.agent === prevCell.agent) {
+        state.grid.L68[dayId] = {};
+      }
+      syncLateFromColor(dayId);
+    }
+
+    function syncLateFromColor(dayId) {
+      let yellowAgent = null;
+      let orangeAgent = null;
+      POSTS.forEach(p => {
+        if (p.isLate) return;
+        const c = state.grid[p.id]?.[dayId];
+        if (c?.yellow && c?.agent) yellowAgent = c.agent;
+        if (c?.orange && c?.agent) orangeAgent = c.agent;
+      });
+      if (yellowAgent) {
+        state.grid.L68[dayId] = { agent: yellowAgent, locked: true, yellow: true };
+      } else if (state.grid.L68?.[dayId]?.yellow) {
+        state.grid.L68[dayId] = {};
+      }
+      if (orangeAgent) {
+        state.grid.L69[dayId] = { agent: orangeAgent, locked: true, orange: true };
+      } else if (state.grid.L69?.[dayId]?.orange) {
+        state.grid.L69[dayId] = {};
+      }
+    }
+
+    function renderPlanning() {
+      const thead = document.getElementById('schedule-thead');
+      const tbody = document.getElementById('schedule-tbody');
+      const colSpanDays = state.showWeekend ? WEEKS_COUNT * 7 : WEEKS_COUNT * 5;
+
+      let rowWeeks = `<tr class="bg-slate-100 text-slate-700 text-[11px] font-bold">
+        <th rowspan="2" class="sticky-col bg-slate-100 border-b border-r border-slate-300 px-3 py-2 text-left min-w-[210px] w-[210px]">Poste / Horaire</th>`;
+      for (let w = 1; w <= WEEKS_COUNT; w++) {
+        const wDay = DAYS.find(d => d.week === w);
+        const parity = wDay?.parity || (w % 2 === 1 ? 'Impaire' : 'Paire');
+        const isoLabel = wDay?.isoWeek ? `S${wDay.isoWeek}` : `Semaine ${w}`;
+        const pBadge = parity === 'Paire'
+          ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
+          : 'bg-slate-200 text-slate-700 border-slate-300';
+        const cSpan = state.showWeekend ? 7 : 5;
+        rowWeeks += `<th colspan="${cSpan}" class="border-b border-r border-slate-300 px-2 py-1.5 text-center">
+          ${isoLabel} <span class="ml-1.5 px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${pBadge}">${parity}</span>
+        </th>`;
+      }
+      rowWeeks += `</tr>`;
+
+      let rowDays = `<tr class="bg-slate-50 text-slate-600 text-[11px] font-semibold">`;
+      DAYS.forEach((d, idx) => {
+        const borderR = (idx + 1) % 5 === 0 && !state.showWeekend ? 'border-r border-slate-300' : 'border-r border-slate-200';
+        const activeHdr = activeUnassignedDayId === d.id ? 'bg-indigo-100 text-indigo-800' : '';
+        rowDays += `<th data-day-header="${d.id}" title="Cliquer pour voir les agents non affectés le ${d.full}" class="day-header-btn border-b ${borderR} px-1.5 py-1.5 text-center min-w-[66px] cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 transition ${activeHdr}">${d.label}</th>`;
+        if (state.showWeekend && (idx + 1) % 5 === 0) {
+          rowDays += `<th class="border-b border-r border-slate-200 px-1 py-1.5 text-center min-w-[38px] bg-slate-100 text-slate-400">Sam</th>`;
+          rowDays += `<th class="border-b border-r border-slate-300 px-1 py-1.5 text-center min-w-[38px] bg-slate-100 text-slate-400">Dim</th>`;
+        }
+      });
+      rowDays += `</tr>`;
+      thead.innerHTML = rowWeeks + rowDays;
+
+      thead.querySelectorAll('.day-header-btn').forEach(th => {
+        th.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openUnassignedBar(th.dataset.dayHeader);
+        });
+      });
+
+      let html = '';
+      let currentSector = null;
+      POSTS.forEach((p, pIdx) => {
+        if (p.sector !== currentSector) {
+          currentSector = p.sector;
+          const sec = SECTORS[currentSector];
+          html += `<tr>
+            <td colspan="${colSpanDays + 1}" class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200 ${sec.headerBg}">
+              ${sec.label}
+            </td>
+          </tr>`;
+        }
+        const sec = SECTORS[p.sector];
+        const reqDot = p.required ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500 mr-1 shrink-0" title="Poste obligatoire"></span>` : '';
+        const displayName = state.customLabels[p.id] !== undefined ? state.customLabels[p.id] : p.name;
+        html += `<tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="sticky-col bg-white border-b border-r border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-800 whitespace-nowrap">
+            <div class="flex items-center justify-between gap-1">
+              ${reqDot}
+              <input type="text" data-label-post="${p.id}" value="${displayName.replace(/"/g, '&quot;')}" placeholder="Intitulé libre..."
+                class="post-label-input flex-1 min-w-0 bg-transparent border border-transparent hover:border-slate-200 focus:border-indigo-400 focus:bg-white rounded px-1 py-0.5 text-[11px] outline-none" />
+              <span class="text-[10px] font-mono text-slate-400 shrink-0">${p.id}</span>
+            </div>
+          </td>`;
+        DAYS.forEach((d, idx) => {
+          const borderR = (idx + 1) % 5 === 0 && !state.showWeekend ? 'border-r border-slate-300' : 'border-r border-slate-200';
+          const cell = state.grid[p.id]?.[d.id] || {};
+          const agent = cell.agent || '';
+          const locked = !!cell.locked;
+          const orange = !!cell.orange;
+          const yellow = !!cell.yellow;
+          const gray = !!cell.gray;
+          const red = !!cell.red;
+          const conflictAbs = agent && isAbsent(agent, d.id);
+
+          let cellStyle = 'bg-white text-slate-400';
+          if (gray) {
+            cellStyle = 'bg-slate-200 text-slate-500 border-slate-300';
+          } else if (red) {
+            cellStyle = 'bg-red-100 text-red-900 border-red-400 font-bold ring-1 ring-red-300';
+          } else if (agent) {
+            if (conflictAbs) cellStyle = 'bg-rose-100 text-rose-800 border-rose-400 font-bold ring-1 ring-rose-300';
+            else if (yellow || p.id === 'L68') cellStyle = 'bg-yellow-100 text-yellow-900 border-yellow-300 font-bold';
+            else if (orange || p.id === 'L69') cellStyle = 'bg-orange-100 text-orange-900 border-orange-300 font-bold';
+            else cellStyle = `${sec.badge} font-semibold`;
+          }
+
+          html += `<td class="border-b ${borderR} p-0.5 text-center align-middle">
+            <button data-post="${p.id}" data-day="${d.id}" data-paste-type="post" data-row-idx="${pIdx}" data-col-idx="${idx}" draggable="${!!agent && !gray}"
+              title="${conflictAbs ? `${agent} est aussi marqué absent ce jour-là` : 'Cliquer pour modifier · Suppr pour vider · Glisser pour déplacer'}"
+              class="schedule-cell group relative w-full h-7 rounded-md border border-transparent hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition flex items-center justify-center gap-0.5 text-[11px] ${cellStyle} ${isCellSelected(pIdx, idx) ? 'ring-2 ring-teal-500 ring-inset' : ''}">
+              <span>${gray && !agent ? '—' : (agent || '—')}</span>
+              ${conflictAbs ? '<span class="text-[9px]">⚠️</span>' : (locked ? '<span class="text-[9px] opacity-75">🔒</span>' : '')}
+              ${agent || gray ? `<span data-clear-post="${p.id}" data-clear-day="${d.id}" class="cell-quick-clear hidden group-hover:flex items-center justify-center absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[9px] leading-none shadow hover:bg-rose-600" title="Effacer cette case">&times;</span>` : ''}
+              ${agent || gray ? `<span data-drag-post="${p.id}" data-drag-col="${idx}" class="cell-fill-handle hidden group-hover:block absolute bottom-0 right-0 w-2 h-2 bg-indigo-500 rounded-sm cursor-ew-resize" title="Glisser vers la droite pour recopier"></span>` : ''}
+            </button>
+          </td>`;
+          if (state.showWeekend && (idx + 1) % 5 === 0) {
+            html += `<td class="border-b border-r border-slate-200 bg-slate-100/70"></td>`;
+            html += `<td class="border-b border-r border-slate-300 bg-slate-100/70"></td>`;
+          }
+        });
+        html += `</tr>`;
+      });
+
+      html += `<tr>
+        <td colspan="${colSpanDays + 1}" class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider border-b border-rose-200 bg-rose-50 text-rose-800">
+          Absences (ABS 1 à ABS 15) — Menu déroulant ou collage direct Excel (Ctrl+V sur n'importe quelle case)
+        </td>
+      </tr>`;
+      for (let slot = 0; slot < 15; slot++) {
+        html += `<tr class="hover:bg-rose-50/40 transition-colors">
+          <td class="sticky-col bg-rose-50/30 border-b border-r border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-rose-700 whitespace-nowrap">
+            ABS ${slot + 1}
+          </td>`;
+        DAYS.forEach((d, idx) => {
+          const borderR = (idx + 1) % 5 === 0 && !state.showWeekend ? 'border-r border-slate-300' : 'border-r border-slate-200';
+          const list = state.absences[d.id] || [];
+          const val = list[slot] || '';
+          const usedInPosts = getAssignedAgentsForDay(d.id);
+          const availForAbs = ALL_AGENTS.filter(a => a === val || (!list.includes(a) && !usedInPosts.has(a)));
+          html += `<td class="border-b ${borderR} p-0.5 text-center align-middle bg-rose-50/10">
+            <div class="relative group flex items-center">
+              <select data-abs-day="${d.id}" data-abs-slot="${slot}" data-paste-type="abs" data-row-idx="${slot}" data-col-idx="${idx}"
+                class="abs-select w-full h-6 rounded border text-[11px] font-semibold text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-400 transition ${val ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-white text-slate-400 border-slate-200 hover:border-rose-300'}">
+                <option value="">—</option>
+                ${availForAbs.map(a => `<option value="${a}" ${a === val ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+              ${val ? `<button type="button" data-clear-abs-day="${d.id}" data-clear-abs-slot="${slot}" class="abs-quick-clear hidden group-hover:flex items-center justify-center absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-600 text-white text-[9px] leading-none shadow hover:bg-rose-700" title="Effacer cet absent">&times;</button>` : ''}
+            </div>
+          </td>`;
+          if (state.showWeekend && (idx + 1) % 5 === 0) {
+            const wNum = Math.floor(idx / 5) + 1;
+            const satId = `w${wNum}s`;
+            const sunId = `w${wNum}d`;
+            const satVal = (state.absences[satId] || [])[slot] || '';
+            const sunVal = (state.absences[sunId] || [])[slot] || '';
+            const satList = state.absences[satId] || [];
+            const sunList = state.absences[sunId] || [];
+            const satOpts = ALL_AGENTS.filter(a => a === satVal || !satList.includes(a));
+            const sunOpts = ALL_AGENTS.filter(a => a === sunVal || !sunList.includes(a));
+            html += `<td class="border-b border-r border-slate-200 p-0.5 text-center align-middle bg-slate-100/70">
+              <select data-abs-day="${satId}" data-abs-slot="${slot}" data-paste-type="abs-we" data-row-idx="${slot}" data-col-idx="${idx}"
+                class="abs-select w-full h-6 rounded border text-[10px] font-semibold text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-400 transition ${satVal ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-slate-50 text-slate-400 border-slate-200'}">
+                <option value="">—</option>
+                ${satOpts.map(a => `<option value="${a}" ${a === satVal ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+            </td>`;
+            html += `<td class="border-b border-r border-slate-300 p-0.5 text-center align-middle bg-slate-100/70">
+              <select data-abs-day="${sunId}" data-abs-slot="${slot}" data-paste-type="abs-we" data-row-idx="${slot}" data-col-idx="${idx}"
+                class="abs-select w-full h-6 rounded border text-[10px] font-semibold text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-400 transition ${sunVal ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-slate-50 text-slate-400 border-slate-200'}">
+                <option value="">—</option>
+                ${sunOpts.map(a => `<option value="${a}" ${a === sunVal ? 'selected' : ''}>${a}</option>`).join('')}
+              </select>
+            </td>`;
+          }
+        });
+        html += `</tr>`;
+      }
+
+      tbody.innerHTML = html;
+
+      tbody.querySelectorAll('.post-label-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          state.customLabels[inp.dataset.labelPost] = inp.value;
+          saveState();
+          showToast('Intitulé mis à jour');
+        });
+      });
+
+      tbody.querySelectorAll('.cell-quick-clear').forEach(xBtn => {
+        xBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = xBtn.dataset.clearPost;
+          const did = xBtn.dataset.clearDay;
+          clearPostCell(pid, did);
+          saveState();
+          closePopover();
+          renderAll();
+          if (activeUnassignedDayId === did) openUnassignedBar(did);
+          showToast('Case effacée');
+        });
+      });
+
+      tbody.querySelectorAll('.cell-fill-handle').forEach(handle => {
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const pid = handle.dataset.dragPost;
+          const startCol = parseInt(handle.dataset.dragCol, 10);
+          const sourceCell = state.grid[pid]?.[DAYS[startCol].id];
+          if (!sourceCell || (!sourceCell.agent && !sourceCell.gray)) return;
+          fillDragState = {
+            postId: pid,
+            agent: sourceCell.agent || '',
+            gray: !!sourceCell.gray,
+            startCol,
+            lastCol: startCol
+          };
+        });
+      });
+
+      tbody.querySelectorAll('.schedule-cell').forEach(btn => {
+        btn.addEventListener('dragstart', (e) => {
+          const pid = btn.dataset.post;
+          const did = btn.dataset.day;
+          const cell = state.grid[pid]?.[did];
+          if (!cell || !cell.agent || cell.gray) {
+            e.preventDefault();
+            return;
+          }
+          dragHasMoved = false;
+          draggedAgentSource = {
+            postId: pid,
+            dayId: did,
+            agent: cell.agent,
+            wasOrange: !!cell.orange || (state.grid.L69?.[did]?.agent === cell.agent),
+            wasYellow: !!cell.yellow || (state.grid.L68?.[did]?.agent === cell.agent)
+          };
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', `${cell.agent}|${pid}|${did}`);
+          btn.classList.add('opacity-50');
+        });
+        btn.addEventListener('dragend', () => {
+          btn.classList.remove('opacity-50');
+          draggedAgentSource = null;
+          dragHasMoved = false;
+          tbody.querySelectorAll('.drag-over-ok, .drag-over-ko').forEach(el => {
+            el.classList.remove('drag-over-ok', 'drag-over-ko', 'ring-2', 'ring-emerald-500', 'ring-rose-500');
+          });
+        });
+        btn.addEventListener('dragover', (e) => {
+          if (!draggedAgentSource) return;
+          const targetPid = btn.dataset.post;
+          const targetDid = btn.dataset.day;
+          if (targetPid === draggedAgentSource.postId && targetDid === draggedAgentSource.dayId) return;
+          if (!draggedAgentSource.postId && targetDid !== draggedAgentSource.dayId) {
+            e.dataTransfer.dropEffect = 'none';
+            return;
+          }
+          e.preventDefault();
+          const targetPost = POSTS.find(p => p.id === targetPid);
+          const skilled = state.skills[targetPost?.skillKey] || [];
+          const isAllowed = targetPost && (DOUBLE_BOOKING_POSTS.includes(targetPid) || skilled.includes(draggedAgentSource.agent));
+          e.dataTransfer.dropEffect = isAllowed ? 'move' : 'none';
+          btn.classList.toggle('drag-over-ok', !!isAllowed);
+          btn.classList.toggle('ring-2', true);
+          btn.classList.toggle('ring-emerald-500', !!isAllowed);
+          btn.classList.toggle('drag-over-ko', !isAllowed);
+          btn.classList('ring-rose-500', !isAllowed);
+        });
+        btn.addEventListener('dragleave', () => {
+          btn.classList.remove('drag-over-ok', 'drag-over-ko', 'ring-2', 'ring-emerald-500', 'ring-rose-500');
+        });
+        btn.addEventListener('drop', (e) => {
+          if (!draggedAgentSource) return;
+          e.preventDefault();
+          btn.classList.remove('drag-over-ok', 'drag-over-ko', 'ring-2', 'ring-emerald-500', 'ring-rose-500');
+
+          const src = draggedAgentSource;
+          const targetPid = btn.dataset.post;
+          const targetDid = btn.dataset.day;
+          draggedAgentSource = null;
+          dragHasMoved = false;
+
+          if (targetPid === src.postId && targetDid === src.dayId) return;
+          if (!src.postId && targetDid !== src.dayId) {
+            showToast('⚠️ Impossible de déplacer une vignette d\'un autre jour');
+            return;
+          }
+          const targetPost = POSTS.find(p => p.id === targetPid);
+          if (!targetPost) return;
+
+          if (isAbsent(src.agent, targetDid)) {
+            showToast(`⚠️ ${src.agent} est absent(e) ce jour-là`);
+            return;
+          }
+
+          const skilled = state.skills[targetPost.skillKey] || [];
+          if (!DOUBLE_BOOKING_POSTS.includes(targetPid) && !skilled.includes(src.agent)) {
+            showToast(`⚠️ ${src.agent} n'est pas habilité(e) pour ${targetPid}`);
+            return;
+          }
+
+          const targetCell = state.grid[targetPid]?.[targetDid] || {};
+          const displaced = targetCell.agent || '';
+          const targetWasOrange = !!targetCell.orange || (state.grid.L69?.[targetDid]?.agent === displaced && !!displaced);
+          const targetWasYellow = !!targetCell.yellow || (state.grid.L68?.[targetDid]?.agent === displaced && !!displaced);
+
+          const srcKeepOrange = src.wasOrange && isAgentEligibleForOrange(src.agent, targetPid);
+          const srcKeepYellow = src.wasYellow;
+
+          state.grid[targetPid][targetDid] = {
+            agent: src.agent,
+            locked: true,
+            orange: srcKeepOrange,
+            yellow: srcKeepYellow,
+            red: false,
+            gray: false
+          };
+
+          if (src.postId && state.grid[src.postId]?.[src.dayId]) {
+            state.grid[src.postId][src.dayId] = {};
+          }
+
+          if (targetWasOrange && displaced && displaced !== src.agent) {
+            if (isAgentEligibleForOrange(src.agent, targetPid)) {
+              state.grid[targetPid][targetDid].orange = true;
+              state.grid.L69[targetDid] = { agent: src.agent, locked: true, orange: true };
+            } else if (state.grid.L69?.[targetDid]?.agent === displaced) {
+              state.grid.L69[targetDid] = {};
+            }
+          }
+
+          if (src.wasOrange && !srcKeepOrange && state.grid.L69?.[src.dayId]?.agent === src.agent) {
+            state.grid.L69[src.dayId] = {};
+          }
+
+          if (targetWasYellow && displaced && displaced !== src.agent) {
+            state.grid[targetPid][targetDid].yellow = true;
+            state.grid.L68[targetDid] = { agent: src.agent, locked: true, yellow: true };
+          }
+
+          let displacedMsg = '';
+          if (displaced && displaced !== src.agent) {
+            displacedMsg = ` · ${displaced} déplacé(e) dans les non affectés`;
+            activeUnassignedDayId = targetDid;
+          }
+
+          syncLateFromColor(src.dayId);
+          if (targetDid !== src.dayId) syncLateFromColor(targetDid);
+          saveState();
+          closePopover();
+          renderAll();
+          if (activeUnassignedDayId) openUnassignedBar(activeUnassignedDayId);
+          showToast(`${src.agent} déplacé(e) vers ${targetPid}${displacedMsg}`);
+        });
+        btn.addEventListener('mousedown', (e) => {
+          if (e.button !== 0 || e.target.closest('.cell-quick-clear') || e.target.closest('.cell-fill-handle')) return;
+          const rIdx = parseInt(btn.dataset.rowIdx, 10);
+          const cIdx = parseInt(btn.dataset.colIdx, 10);
+          if (multiSelectMode || e.shiftKey) {
+            isDraggingSelection = true;
+            selectionRange = { startRow: rIdx, startCol: cIdx, endRow: rIdx, endCol: cIdx };
+          }
+        });
+        btn.addEventListener('mouseenter', () => {
+          if (isDraggingSelection && selectionRange) {
+            selectionRange.endRow = parseInt(btn.dataset.rowIdx, 10);
+            selectionRange.endCol = parseInt(btn.dataset.colIdx, 10);
+            renderPlanning();
+            return;
+          }
+          if (!fillDragState) return;
+          const pid = btn.dataset.post;
+          const colIdx = parseInt(btn.dataset.colIdx, 10);
+          if (pid === fillDragState.postId && colIdx > fillDragState.lastCol) {
+            for (let c = fillDragState.lastCol + 1; c <= colIdx; c++) {
+              const dId = DAYS[c].id;
+              if (fillDragState.gray) {
+                state.grid[pid][dId] = { agent: '', locked: true, orange: false, yellow: false, gray: true };
+              } else if (!isAbsent(fillDragState.agent, dId)) {
+                state.grid[pid][dId] = { agent: fillDragState.agent, locked: true, orange: false, yellow: false, gray: false };
+              }
+            }
+            fillDragState.lastCol = colIdx;
+          }
+        });
+        btn.addEventListener('click', (e) => {
+          if (e.target.closest('.cell-quick-clear') || e.target.closest('.cell-fill-handle')) return;
+          e.stopPropagation();
+          const rIdx = parseInt(btn.dataset.rowIdx, 10);
+          const cIdx = parseInt(btn.dataset.colIdx, 10);
+          const key = cellKey(rIdx, cIdx);
+
+          if (multiSelectMode) {
+            if (selectedCells.has(key)) selectedCells.delete(key);
+            else selectedCells.add(key);
+            lastFocusedTarget = { type: 'post', postId: btn.dataset.post, dayId: btn.dataset.day, rowIdx: rIdx, colIdx: cIdx };
+            updateCopySelectionBtn();
+            renderPlanning();
+            return;
+          }
+
+          if (e.shiftKey && lastFocusedTarget?.type === 'post') {
+            selectionRange = {
+              startRow: lastFocusedTarget.rowIdx,
+              startCol: lastFocusedTarget.colIdx,
+              endRow: rIdx,
+              endCol: cIdx
+            };
+            updateCopySelectionBtn();
+            renderPlanning();
+            showToast('Plage sélectionnée');
+            return;
+          }
+          if (selectionRange || selectedCells.size > 0) {
+            selectionRange = null;
+            selectedCells.clear();
+            updateCopySelectionBtn();
+          }
+          lastFocusedTarget = {
+            type: 'post', postId: btn.dataset.post, dayId: btn.dataset.day,
+            rowIdx: rIdx, colIdx: cIdx
+          };
+          openCellPopover(btn.dataset.post, btn.dataset.day, btn);
+        });
+      });
+
+      tbody.querySelectorAll('.abs-select').forEach(sel => {
+        sel.addEventListener('focus', () => {
+          closePopover();
+          lastFocusedTarget = { type: 'abs', dayId: sel.dataset.absDay, slot: parseInt(sel.dataset.absSlot, 10), rowIdx: parseInt(sel.dataset.rowIdx, 10), colIdx: parseInt(sel.dataset.colIdx, 10) };
+        });
+        sel.addEventListener('mousedown', () => {
+          closePopover();
+          lastFocusedTarget = { type: 'abs', dayId: sel.dataset.absDay, slot: parseInt(sel.dataset.absSlot, 10), rowIdx: parseInt(sel.dataset.rowIdx, 10), colIdx: parseInt(sel.dataset.colIdx, 10) };
+        });
+        sel.addEventListener('change', () => {
+          const dayId = sel.dataset.absDay;
+          const slot = parseInt(sel.dataset.absSlot, 10);
+          const newVal = sel.value;
+          const list = [...(state.absences[dayId] || [])];
+          list[slot] = newVal || '';
+          state.absences[dayId] = list.filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i);
+          saveState();
+          renderAll();
+          if (newVal) showToast(`${newVal} marqué(e) absent(e)`);
+        });
+      });
+
+      tbody.querySelectorAll('.abs-quick-clear').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const dayId = btn.dataset.clearAbsDay;
+          const slot = parseInt(btn.dataset.clearAbsSlot, 10);
+          const list = [...(state.absences[dayId] || [])];
+          list.splice(slot, 1);
+          state.absences[dayId] = list;
+          saveState();
+          renderAll();
+          showToast('Absence effacée');
+        });
+      });
+    }
+
+    const popover = document.getElementById('cell-popover');
+    const unassignedBar = document.getElementById('unassigned-bar');
+
+    function closeUnassignedBar() {
+      activeUnassignedDayId = null;
+      if (unassignedBar) unassignedBar.classList.add('hidden');
+      renderPlanning();
+    }
+
+    function openUnassignedBar(dayId) {
+      const day = DAYS.find(d => d.id === dayId);
+      if (!day || !unassignedBar) return;
+      activeUnassignedDayId = dayId;
+      const used = getAssignedAgentsForDay(dayId);
+      const unassigned = ALL_AGENTS.filter(a => !isAbsent(a, dayId) && !used.has(a));
+
+      document.getElementById('unassigned-title').textContent = `Non affectés — ${day.full} (${unassigned.length})`;
+      const gridEl = document.getElementById('unassigned-grid');
+      if (gridEl) {
+        gridEl.innerHTML = unassigned.length === 0
+          ? `<span class="text-xs text-slate-400 italic">Tous les agents présents sont affectés.</span>`
+          : unassigned.map(a => `<button type="button" draggable="true" data-unassigned-agent="${a}" data-unassigned-day="${dayId}" class="unassigned-chip px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-900 text-xs font-bold shadow-xs cursor-grab active:cursor-grabbing hover:bg-indigo-100 transition">${a}</button>`).join('');
+        gridEl.querySelectorAll('.unassigned-chip').forEach(chip => {
+          chip.addEventListener('dragstart', (e) => {
+            const ag = chip.dataset.unassignedAgent;
+            const dId = chip.dataset.unassignedDay;
+            dragHasMoved = false;
+            draggedAgentSource = { postId: null, dayId: dId, agent: ag, wasOrange: false, wasYellow: false };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `${ag}||${dId}`);
+          });
+          chip.addEventListener('dragend', () => {
+            draggedAgentSource = null;
+            dragHasMoved = false;
+            document.querySelectorAll('.drag-over-ok, .drag-over-ko').forEach(el => {
+              el.classList.remove('drag-over-ok', 'drag-over-ko', 'ring-2', 'ring-emerald-500', 'ring-rose-500');
+            });
+          });
+        });
+      }
+
+      unassignedBar.classList.remove('hidden');
+      renderPlanning();
+    }
+
+    document.getElementById('unassigned-close').addEventListener('click', closeUnassignedBar);
+    document.getElementById('unassigned-close-desktop').addEventListener('click', closeUnassignedBar);
+
+    document.addEventListener('dragover', (e) => {
+      if (!draggedAgentSource) return;
+      const scrollContainer = document.querySelector('#schedule-thead')?.closest('.overflow-x-auto');
+      if (!scrollContainer) return;
+      const rect = scrollContainer.getBoundingClientRect();
+      const insideGrid = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (!insideGrid) return;
+      if (!dragHasMoved) {
+        dragHasMoved = true;
+        return;
+      }
+      const margin = 52;
+      const speed = 14;
+      if (e.clientY < rect.top + margin) scrollContainer.scrollTop -= speed;
+      else if (e.clientY > rect.bottom - margin) scrollContainer.scrollTop += speed;
+      if (e.clientX < rect.left + margin) scrollContainer.scrollLeft -= speed;
+      else if (e.clientX > rect.right - margin) scrollContainer.scrollLeft += speed;
+    });
+
+    function closePopover() {
+      popover.classList.add('hidden');
+      activePopoverCell = null;
+    }
+
+    function applyColorStateFromPopover(postId, dayId, agent, yellow, orange, red, gray) {
+      const cell = state.grid[postId][dayId] || {};
+      const nextAgent = agent !== undefined ? agent : (cell.agent || '');
+
+      if (yellow && postId !== 'L68') {
+        POSTS.forEach(p => { if (!p.isLate && state.grid[p.id]?.[dayId]?.yellow) state.grid[p.id][dayId].yellow = false; });
+      }
+      if (orange && postId !== 'L69') {
+        POSTS.forEach(p => { if (!p.isLate && state.grid[p.id]?.[dayId]?.orange) state.grid[p.id][dayId].orange = false; });
+      }
+
+      state.grid[postId][dayId] = {
+        ...cell,
+        agent: nextAgent,
+        locked: true,
+        yellow: !!yellow,
+        orange: !!orange,
+        red: !!red,
+        gray: !!gray
+      };
+
+      if (postId === 'L68') {
+        if (nextAgent && yellow) {
+          POSTS.forEach(p => {
+            if (p.isLate || !state.grid[p.id]?.[dayId]) return;
+            state.grid[p.id][dayId].yellow = (state.grid[p.id][dayId].agent === nextAgent);
+          });
+          state.grid.L68[dayId] = { agent: nextAgent, locked: true, yellow: true };
+        } else {
+          POSTS.forEach(p => { if (!p.isLate && state.grid[p.id]?.[dayId]?.yellow) state.grid[p.id][dayId].yellow = false; });
+          if (!nextAgent) state.grid.L68[dayId] = {};
+        }
+      } else if (postId === 'L69') {
+        if (nextAgent && orange) {
+          POSTS.forEach(p => {
+            if (p.isLate || !state.grid[p.id]?.[dayId]) return;
+            state.grid[p.id][dayId].orange = (state.grid[p.id][dayId].agent === nextAgent);
+          });
+          state.grid.L69[dayId] = { agent: nextAgent, locked: true, orange: true };
+        } else {
+          POSTS.forEach(p => { if (!p.isLate && state.grid[p.id]?.[dayId]?.orange) state.grid[p.id][dayId].orange = false; });
+          if (!nextAgent) state.grid.L69[dayId] = {};
+        }
+      } else {
+        if (!orange && state.grid.L69?.[dayId]?.agent === nextAgent) {
+          state.grid.L69[dayId] = {};
+        }
+        if (!yellow && state.grid.L68?.[dayId]?.agent === nextAgent) {
+          state.grid.L68[dayId] = {};
+        }
+        syncLateFromColor(dayId);
+      }
+    }
+
+    function openCellPopover(postId, dayId, anchorEl) {
+      const post = POSTS.find(p => p.id === postId);
+      const day = DAYS.find(d => d.id === dayId);
+      if (!post || !day) return;
+
+      activePopoverCell = { postId, dayId };
+      const cell = state.grid[postId]?.[dayId] || {};
+      const currentAgent = cell.agent || '';
+      const used = getAssignedAgentsForDay(dayId, postId);
+      const skilled = postId === 'L41' ? ['LT'] : (state.skills[post.skillKey] || []);
+      const isDoubleAllowed = DOUBLE_BOOKING_POSTS.includes(postId);
+
+      const available = ALL_AGENTS.filter(a => {
+        if (a === currentAgent) return true;
+        if (isAbsent(a, dayId)) return false;
+        if (postId === 'L69' && EXCLUDED_L69_AGENTS.includes(a)) return false;
+        if (isDoubleAllowed) return true;
+        if (!post.isLate && used.has(a)) return false;
+        return skilled.includes(a);
+      });
+
+      const displayName = state.customLabels[post.id] !== undefined ? state.customLabels[post.id] : post.name;
+      document.getElementById('popover-title').textContent = `${post.id} — ${displayName || 'Ligne libre'}`;
+      document.getElementById('popover-subtitle').textContent = `${day.full} (S${day.week} · ${day.parity})${isDoubleAllowed ? ' · Double poste autorisé' : ''}`;
+
+      const gridEl = document.getElementById('popover-agent-grid');
+      if (available.length === 0) {
+        gridEl.innerHTML = `<div class="text-[11px] text-slate-400 italic py-2">Aucun agent disponible pour ce poste.</div>`;
+      } else {
+        gridEl.innerHTML = available.map(a => {
+          const isCurrent = a === currentAgent;
+          const btnClass = isCurrent
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-indigo-50 hover:border-indigo-400 hover:text-indigo-700';
+          return `<button type="button" data-pick-agent="${a}" class="popover-pick-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${btnClass}">${a}</button>`;
+        }).join('');
+      }
+
+      const isOtherPost = ['L43', 'L45', 'L46', 'L47', 'L48', 'L49', 'L50'].includes(postId);
+      const l6Group = state.skills.L6 || [];
+      const isOrangeOnL69 = state.grid.L69?.[dayId]?.agent === currentAgent && !!currentAgent;
+      const isYellowOnL68 = state.grid.L68?.[dayId]?.agent === currentAgent && !!currentAgent;
+
+      document.getElementById('popover-gray').checked = !!cell.gray;
+      document.getElementById('popover-red').checked = !!cell.red;
+      document.getElementById('popover-yellow').checked = !!cell.yellow || isYellowOnL68;
+      document.getElementById('popover-orange').checked = !!cell.orange || isOrangeOnL69;
+
+      document.getElementById('popover-red-wrap').classList.toggle('hidden', postId !== 'L28');
+      document.getElementById('popover-yellow-wrap').classList.toggle('hidden', !(post.sector === 'macro' || isOtherPost || postId === 'L68'));
+
+      const canOrange = (
+        postId === 'L69' ||
+        post.sector === 'micro' ||
+        post.sector === 'biomo' ||
+        isOtherPost ||
+        (postId === 'L21' && !EXCLUDED_L69_AGENTS.includes(currentAgent) && !l6Group.includes(currentAgent))
+      ) && !EXCLUDED_L69_AGENTS.includes(currentAgent) && !l6Group.includes(currentAgent);
+      document.getElementById('popover-orange-wrap').classList.toggle('hidden', !canOrange && !cell.orange && !isOrangeOnL69);
+
+      gridEl.querySelectorAll('.popover-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!activePopoverCell) return;
+          const agent = btn.dataset.pickAgent;
+          const { postId: pId, dayId: dId } = activePopoverCell;
+          const yellow = document.getElementById('popover-yellow').checked;
+          const orange = !EXCLUDED_L69_AGENTS.includes(agent) && !l6Group.includes(agent) && document.getElementById('popover-orange').checked;
+          const red = document.getElementById('popover-red').checked;
+
+          applyColorStateFromPopover(pId, dId, agent, yellow, orange, red, false);
+
+          const dayIdx = DAYS.findIndex(d => d.id === dId);
+          let autoCount = 0;
+          if (FIVE_DAY_BLOCK_POSTS.includes(pId) && dayIdx % 5 === 0) {
+            for (let k = 1; k < 5; k++) {
+              const targetDay = DAYS[dayIdx + k];
+              if (!targetDay) continue;
+              const cur = state.grid[pId][targetDay.id];
+              if (!cur?.agent && !cur?.gray && !isAbsent(agent, targetDay.id)) {
+                state.grid[pId][targetDay.id] = { agent, locked: false, yellow: false, orange: false, gray: false };
+                autoCount++;
+              }
+            }
+          }
+
+          saveState();
+          closePopover();
+          renderAll();
+          if (autoCount > 0) showToast(`${agent} placé(e) sur la semaine (+${autoCount} jours auto)`);
+          else showToast(`${agent} placé(e)`);
+        });
+      });
+
+      popover.classList.remove('hidden');
+      const rect = anchorEl.getBoundingClientRect();
+      const popW = 288;
+      const popH = popover.offsetHeight || 260;
+      let left = rect.left;
+      let top = rect.bottom + 6;
+      if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+      if (top + popH > window.innerHeight - 12) top = Math.max(12, rect.top - popH - 6);
+      popover.style.left = `${Math.max(12, left)}px`;
+      popover.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function generateSchedule() {
+      const counts = {};
+      const lateCounts = {};
+      const postCounts = {};
+      ALL_AGENTS.forEach(a => { counts[a] = 0; lateCounts[a] = 0; postCounts[a] = {}; });
+
+      POSTS.forEach(p => {
+        DAYS.forEach(d => {
+          const c = state.grid[p.id]?.[d.id];
+          if (c?.agent) {
+            if (p.isLate) lateCounts[c.agent] = (lateCounts[c.agent] || 0) + 1;
+            else {
+              counts[c.agent] = (counts[c.agent] || 0) + 1;
+              postCounts[c.agent][p.id] = (postCounts[c.agent][p.id] || 0) + 1;
+            }
+          }
+        });
+      });
+
+      let filled = 0;
+      const lastWeekAgent = {};
+
+      function pickBest(postId, candidates, avoidAgent = null) {
+        const avail = avoidAgent ? candidates.filter(a => a !== avoidAgent) : candidates;
+        const pool = avail.length > 0 ? avail : candidates;
+        return pool.sort((a, b) => {
+          const samePostA = postCounts[a]?.[postId] || 0;
+          const samePostB = postCounts[b]?.[postId] || 0;
+          if (samePostA !== samePostB) return samePostA - samePostB;
+
+          const diffCount = (counts[a] || 0) - (counts[b] || 0);
+          if (diffCount !== 0) return diffCount;
+
+          const pa = (AGENT_PRIORITIES[a] || []).indexOf(postId);
+          const pb = (AGENT_PRIORITIES[b] || []).indexOf(postId);
+          const scoreA = pa === -1 ? 99 : pa;
+          const scoreB = pb === -1 ? 99 : pb;
+          return scoreA - scoreB;
+        })[0] || null;
+      }
+
+      const MICRO_TMS_POSTS = ['L24', 'L25', 'L26', 'L27'];
+      const TMS_AGENTS = ['DL', 'EA'];
+
+      function countAgentTmsDaysInWeek(agent, weekNum) {
+        const wDays = DAYS.filter(d => d.week === weekNum);
+        let total = 0;
+        wDays.forEach(d => {
+          if (MICRO_TMS_POSTS.some(pid => state.grid[pid]?.[d.id]?.agent === agent)) total++;
+        });
+        return total;
+      }
+
+      function isAllowedForPostWeek(agent, postId, weekNum, extraDays = 0) {
+        const isEven = weekNum % 2 === 0;
+        if (agent === 'MC' && postId === 'L6' && !isEven) return false;
+        if (agent === 'MC' && postId === 'L8' && isEven) return false;
+        if (agent === 'MSS' && postId === 'L6' && isEven) return false;
+        if (agent === 'MSS' && postId === 'L8' && !isEven) return false;
+        if (agent === 'AN' && postId === 'L20' && !isEven) return false;
+        if (TMS_AGENTS.includes(agent) && MICRO_TMS_POSTS.includes(postId)) {
+          if (countAgentTmsDaysInWeek(agent, weekNum) + extraDays > 3) return false;
+        }
+        return true;
+      }
+
+      function tryAssign(postId, dayId, candidates, avoidAgent = null) {
+        const current = state.grid[postId]?.[dayId];
+        if (current && (current.agent || current.gray)) return current.agent || null;
+        const used = getAssignedAgentsForDay(dayId);
+        const dayObj = DAYS.find(d => d.id === dayId);
+        const weekNum = dayObj ? dayObj.week : 1;
+        const free = candidates.filter(a => !isAbsent(a, dayId) && !used.has(a) && isAllowedForPostWeek(a, postId, weekNum));
+        const chosen = pickBest(postId, free, avoidAgent);
+        if (chosen) {
+          state.grid[postId][dayId] = { agent: chosen, locked: false, orange: false, yellow: false, red: false, gray: false };
+          counts[chosen] = (counts[chosen] || 0) + 1;
+          postCounts[chosen][postId] = (postCounts[chosen][postId] || 0) + 1;
+          filled++;
+          return chosen;
+        }
+        return null;
+      }
+
+      function tryAssignWeek(postId, weekDays, candidates) {
+        const avoid = lastWeekAgent[postId] || null;
+        const presentAllWeek = candidates.filter(a => weekDays.every(d => !isAbsent(a, d.id) && !getAssignedAgentsForDay(d.id).has(a)));
+        let chosen = pickBest(postId, presentAllWeek, avoid);
+        if (!chosen) {
+          const partial = candidates.filter(a => weekDays.some(d => !isAbsent(a, d.id) && !getAssignedAgentsForDay(d.id).has(a)));
+          chosen = pickBest(postId, partial, avoid);
+        }
+        if (chosen) {
+          lastWeekAgent[postId] = chosen;
+          weekDays.forEach(d => {
+            const cur = state.grid[postId]?.[d.id];
+            if (!cur?.agent && !cur?.gray && !isAbsent(chosen, d.id) && !getAssignedAgentsForDay(d.id).has(chosen)) {
+              state.grid[postId][d.id] = { agent: chosen, locked: false, orange: false, yellow: false, red: false, gray: false };
+              counts[chosen] = (counts[chosen] || 0) + 1;
+              postCounts[chosen][postId] = (postCounts[chosen][postId] || 0) + 1;
+              filled++;
+            }
+          });
+        }
+        weekDays.forEach(d => {
+          if (!state.grid[postId][d.id]?.agent && !state.grid[postId][d.id]?.gray) {
+            tryAssign(postId, d.id, candidates);
+          }
+        });
+        return chosen;
+      }
+
+      function tryAssign2j3j(postId, weekDays, candidates) {
+        const weekNum = weekDays[0]?.week || 1;
+        const block1 = weekDays.slice(0, 2);
+        const block2 = weekDays.slice(2, 5);
+        let firstAgent = null;
+
+        const cands1 = candidates.filter(a =>
+          isAllowedForPostWeek(a, postId, weekNum, block1.length) &&
+          block1.every(d => !isAbsent(a, d.id) && !getAssignedAgentsForDay(d.id).has(a))
+        );
+        firstAgent = pickBest(postId, cands1);
+        if (firstAgent) {
+          block1.forEach(d => {
+            const cur = state.grid[postId]?.[d.id];
+            if (!cur?.agent && !cur?.gray && !isAbsent(firstAgent, d.id) && !getAssignedAgentsForDay(d.id).has(firstAgent)) {
+              state.grid[postId][d.id] = { agent: firstAgent, locked: false };
+              counts[firstAgent] = (counts[firstAgent] || 0) + 1;
+              postCounts[firstAgent][postId] = (postCounts[firstAgent][postId] || 0) + 1;
+              filled++;
+            }
+          });
+        }
+        block1.forEach(d => {
+          if (!state.grid[postId][d.id]?.agent && !state.grid[postId][d.id]?.gray) {
+            firstAgent = tryAssign(postId, d.id, candidates) || firstAgent;
+          }
+        });
+
+        const cands2 = candidates.filter(a =>
+          a !== firstAgent &&
+          isAllowedForPostWeek(a, postId, weekNum, block2.length) &&
+          block2.every(d => !isAbsent(a, d.id) && !getAssignedAgentsForDay(d.id).has(a))
+        );
+        const secondAgent = pickBest(postId, cands2, firstAgent);
+        if (secondAgent) {
+          block2.forEach(d => {
+            const cur = state.grid[postId]?.[d.id];
+            if (!cur?.agent && !cur?.gray && !isAbsent(secondAgent, d.id) && !getAssignedAgentsForDay(d.id).has(secondAgent)) {
+              state.grid[postId][d.id] = { agent: secondAgent, locked: false };
+              counts[secondAgent] = (counts[secondAgent] || 0) + 1;
+              postCounts[secondAgent][postId] = (postCounts[secondAgent][postId] || 0) + 1;
+              filled++;
+            }
+          });
+        }
+        block2.forEach(d => {
+          if (!state.grid[postId][d.id]?.agent && !state.grid[postId][d.id]?.gray) {
+            tryAssign(postId, d.id, candidates, firstAgent);
+          }
+        });
+      }
+
+      for (let w = 1; w <= WEEKS_COUNT; w++) {
+        const weekDays = DAYS.filter(d => d.week === w);
+
+        weekDays.forEach(d => {
+          if (!state.grid.L5[d.id]?.agent && !state.grid.L5[d.id]?.gray && !isAbsent('FB', d.id)) {
+            state.grid.L5[d.id] = { agent: 'FB', locked: false };
+            counts['FB'] = (counts['FB'] || 0) + 1;
+            postCounts['FB']['L5'] = (postCounts['FB']['L5'] || 0) + 1;
+            filled++;
+          }
+        });
+
+        weekDays.forEach(d => {
+          if (!state.grid.L40[d.id]?.agent && !state.grid.L40[d.id]?.gray && !isAbsent('TS', d.id)) {
+            state.grid.L40[d.id] = { agent: 'TS', locked: false };
+            counts['TS'] = (counts['TS'] || 0) + 1;
+            postCounts['TS']['L40'] = (postCounts['TS']['L40'] || 0) + 1;
+            filled++;
+          }
+        });
+
+        const l39Agent = tryAssignWeek('L39', weekDays, ['CW', 'MO', 'GD']);
+        tryAssignWeek('L40', weekDays, ['TS', ...(state.skills.L40 || []).filter(a => a !== 'TS' && a !== l39Agent)]);
+        tryAssignWeek('L32', weekDays, state.skills.L32 || []);
+        tryAssignWeek('L14', weekDays, state.skills.L14 || []);
+        tryAssignWeek('L15', weekDays, state.skills.L15 || []);
+
+        tryAssign2j3j('L8', weekDays, state.skills.L8 || []);
+        tryAssign2j3j('L10', weekDays, state.skills.L10 || []);
+        tryAssign2j3j('L6', weekDays, state.skills.L6 || []);
+        tryAssign2j3j('L7', weekDays, state.skills.L7 || []);
+
+        ['L24', 'L23', 'L22', 'L21', 'L20', 'L25', 'L26'].forEach(pid => {
+          const post = POSTS.find(p => p.id === pid);
+          if (post) tryAssign2j3j(pid, weekDays, state.skills[post.skillKey] || []);
+        });
+
+        weekDays.forEach(d => {
+          tryAssign('L43', d.id, state.skills.L43 || []);
+        });
+
+        tryAssignWeek('L33', weekDays, state.skills.L33 || []);
+        const cytoLecturesPool = (state.skills.L37_39 || []).filter(a => a !== 'LT');
+        tryAssignWeek('L38', weekDays, cytoLecturesPool);
+        tryAssignWeek('L37', weekDays, cytoLecturesPool);
+
+        const priorityFillBeforeIdle = ['L7', 'L9', 'L27', 'L41'];
+        weekDays.forEach(d => {
+          priorityFillBeforeIdle.forEach(pid => {
+            const post = POSTS.find(p => p.id === pid);
+            if (post && !state.grid[pid][d.id]?.agent && !state.grid[pid][d.id]?.gray) {
+              const candidates = pid === 'L41' ? ['LT'] : (state.skills[post.skillKey] || []);
+              tryAssign(pid, d.id, candidates);
+            }
+          });
+
+          if (!state.grid.L68[d.id]?.agent && !state.grid.L68[d.id]?.gray) {
+            const l6Agent = state.grid.L6[d.id]?.agent;
+            if (l6Agent && !isAbsent(l6Agent, d.id) && (TARGET_1730_ANNUAL[l6Agent] || 0) > 0 && (lateCounts[l6Agent] || 0) < 4) {
+              state.grid.L68[d.id] = { agent: l6Agent, locked: false, yellow: true };
+              if (state.grid.L6[d.id]) state.grid.L6[d.id].yellow = true;
+              lateCounts[l6Agent] = (lateCounts[l6Agent] || 0) + 1;
+            }
+          }
+
+          if (!state.grid.L69[d.id]?.agent && !state.grid.L69[d.id]?.gray) {
+            const l6Group = state.skills.L6 || [];
+            const l68Agent = state.grid.L68[d.id]?.agent;
+            const isMonday = DAYS.indexOf(d) % 5 === 0;
+            const fallbackPostIds = isMonday
+              ? ['L22', 'L33', 'L34', 'L43']
+              : ['L21', 'L22', 'L33', 'L34', 'L43'];
+
+            const isEligible69 = (agent) =>
+              agent &&
+              agent !== l68Agent &&
+              !l6Group.includes(agent) &&
+              !EXCLUDED_L69_AGENTS.includes(agent) &&
+              !isAbsent(agent, d.id) &&
+              (TARGET_1730_ANNUAL[agent] || 0) > 0 &&
+              (lateCounts[agent] || 0) < 4;
+
+            const l27Agent = state.grid.L27[d.id]?.agent;
+            let picked69 = null;
+            let pickedSourcePost = null;
+
+            if (l27Agent && !l6Group.includes(l27Agent) && isEligible69(l27Agent)) {
+              picked69 = l27Agent;
+              pickedSourcePost = 'L27';
+            }
+
+            if (!picked69) {
+              const postCandidates = [];
+              fallbackPostIds.forEach(pid => {
+                const ag = state.grid[pid]?.[d.id]?.agent;
+                if (isEligible69(ag)) postCandidates.push({ agent: ag, postId: pid });
+              });
+              if (postCandidates.length > 0) {
+                postCandidates.sort((a, b) => (lateCounts[a.agent] || 0) - (lateCounts[b.agent] || 0));
+                picked69 = postCandidates[0].agent;
+                pickedSourcePost = postCandidates[0].postId;
+              }
+            }
+
+            if (!picked69) {
+              const otherCands = (state.skills.L25_27 || []).filter(a => !l6Group.includes(a) && isEligible69(a));
+              otherCands.sort((a, b) => (lateCounts[a] || 0) - (lateCounts[b] || 0));
+              picked69 = otherCands[0] || null;
+            }
+
+            if (picked69) {
+              state.grid.L69[d.id] = { agent: picked69, locked: false, orange: true };
+              if (pickedSourcePost && state.grid[pickedSourcePost]?.[d.id]?.agent === picked69) {
+                state.grid[pickedSourcePost][d.id].orange = true;
+              }
+              lateCounts[picked69] = (lateCounts[picked69] || 0) + 1;
+            }
+          }
+        });
+      }
+
+      saveState();
+      renderAll();
+      showToast(`Planning complété (${filled} affectations ajoutées · L45–L50 laissées vides)`);
+    }
+
+    function renderSkills() {
+      const container = document.getElementById('skills-container');
+      if (!container) return;
+
+      container.innerHTML = SKILL_GROUPS_META.map(group => {
+        const assigned = state.skills[group.key] || [];
+        const chips = ALL_AGENTS.map(agent => {
+          const active = assigned.includes(agent);
+          const cls = active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
+          return `<button type="button" data-skill-group="${group.key}" data-skill-agent="${agent}"
+            class="skill-toggle-btn px-2 py-1 rounded-lg border text-[11px] font-bold transition ${cls}">${agent}</button>`;
+        }).join('');
+
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-slate-900">${group.label}</h3>
+            <span class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">${assigned.length}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('.skill-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const groupKey = btn.dataset.skillGroup;
+          const agent = btn.dataset.skillAgent;
+          const list = Array.isArray(state.skills[groupKey]) ? [...state.skills[groupKey]] : [];
+          const idx = list.indexOf(agent);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(agent);
+          state.skills[groupKey] = list;
+          saveState();
+          renderSkills();
+          showToast(`${agent} ${idx >= 0 ? 'retiré de' : 'ajouté à'} ${groupKey}`);
+        });
+      });
+    }
+
+    function renderTotals() {
+      const monthMeta = MONTHS_2027.find(m => m.key === currentMonthKey) || MONTHS_2027[0];
+      const titleEl = document.getElementById('totals-title');
+      const colSumEl = document.getElementById('totals-col-sum');
+      const btnMonth = document.getElementById('totals-scope-month');
+      const btnYear = document.getElementById('totals-scope-year');
+      if (titleEl) {
+        titleEl.textContent = totalsScope === 'year'
+          ? 'Récapitulatif Annuel 2027 & Équité 17h30'
+          : `Totaux ${monthMeta.label} & Équité 17h30`;
+      }
+      if (colSumEl) {
+        colSumEl.textContent = totalsScope === 'year' ? 'Total 17h30 2027' : `Total 17h30 ${monthMeta.short}`;
+      }
+      if (btnMonth && btnYear) {
+        btnMonth.className = totalsScope === 'month'
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        btnYear.className = totalsScope === 'year'
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      }
+
+      saveCurrentMonthIntoMap();
+      const datasets = totalsScope === 'year'
+        ? MONTHS_2027.map(m => ({ grid: state.months[m.key]?.grid || {}, absences: state.months[m.key]?.absences || {}, days: buildMonthDays(m.key).days }))
+        : [{ grid: state.grid, absences: state.absences, days: DAYS }];
+
+      const tbody = document.getElementById('totals-tbody');
+      tbody.innerHTML = ALL_AGENTS.map(a => {
+        let daysWorked = 0;
+        let absDays = 0;
+        let c68 = 0;
+        let c69 = 0;
+        datasets.forEach(ds => {
+          ds.days.forEach(d => {
+            if ((ds.absences[d.id] || []).includes(a)) absDays++;
+            if (ds.grid.L68?.[d.id]?.agent === a) c68++;
+            if (ds.grid.L69?.[d.id]?.agent === a) c69++;
+            if (POSTS.some(p => !p.isLate && ds.grid[p.id]?.[d.id]?.agent === a)) daysWorked++;
+          });
+        });
+        const totalLate = c68 + c69;
+        const annual = TARGET_1730_ANNUAL[a] || 0;
+        const monthly = annual > 0 ? (annual / 12).toFixed(1) : '0';
+        const warn = totalsScope === 'month' && annual > 0 && totalLate >= 4 ? 'text-rose-700 font-bold' : '';
+        return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-900">${a}</td>
+          <td class="px-3 py-2 text-center">${daysWorked}</td>
+          <td class="px-3 py-2 text-center text-rose-600 font-semibold">${absDays || '—'}</td>
+          <td class="px-3 py-2 text-center bg-yellow-50/50">${c68 || '—'}</td>
+          <td class="px-3 py-2 text-center bg-orange-50/50">${c69 || '—'}</td>
+          <td class="px-3 py-2 text-center font-semibold ${warn}">${totalLate}</td>
+          <td class="px-3 py-2 text-center text-slate-500">${monthly}</td>
+          <td class="px-3 py-2 text-center text-slate-500">${annual}</td>
+        </tr>`;
+      }).join('');
+
+      const activePosts = POSTS.filter(p => !p.isSpacer && !p.isLate);
+      const pThead = document.getElementById('totals-posts-thead');
+      const pTbody = document.getElementById('totals-posts-tbody');
+      if (pThead && pTbody) {
+        pThead.innerHTML = `<tr>
+          <th class="sticky-col bg-slate-100 px-2.5 py-2 text-left border-r border-slate-200 min-w-[60px]">Agent</th>
+          ${activePosts.map(p => `<th class="px-1.5 py-2 text-center border-r border-slate-200 whitespace-nowrap" title="${p.id} — ${state.customLabels[p.id] ?? p.name}">${getShortPostLabel(p)}</th>`).join('')}
+          <th class="px-2 py-2 text-center bg-indigo-50 text-indigo-800">Total</th>
+        </tr>`;
+        pTbody.innerHTML = ALL_AGENTS.map(a => {
+          let rowTotal = 0;
+          const cells = activePosts.map(p => {
+            let cnt = 0;
+            datasets.forEach(ds => {
+              cnt += ds.days.reduce((acc, d) => acc + (ds.grid[p.id]?.[d.id]?.agent === a ? 1 : 0), 0);
+            });
+            rowTotal += cnt;
+            return `<td class="px-1.5 py-1.5 text-center border-r border-slate-100 ${cnt > 0 ? 'bg-indigo-50/60 text-indigo-800 font-bold' : 'text-slate-300'}">${cnt || '·'}</td>`;
+          }).join('');
+          return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+            <td class="sticky-col bg-white px-2.5 py-1.5 font-bold text-slate-900 border-r border-slate-200">${a}</td>
+            ${cells}
+            <td class="px-2 py-1.5 text-center font-bold bg-indigo-50/40 text-indigo-900">${rowTotal}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    function renderMobile() {
+      const container = document.getElementById('mobile-content');
+      if (!container) return;
+      const pub = state.published;
+      const banner = pub
+        ? `<div class="bg-sky-50 border border-sky-200 rounded-2xl px-4 py-2.5 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
+             <span class="font-bold">${MONTHS_2027.find(m => m.key === currentMonthKey)?.label || currentMonthKey} — Version ${pub.version}</span>
+             <span class="text-sky-700">Publié le ${pub.date}</span>
+           </div>`
+        : `<div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 text-xs text-amber-900">
+             Aucun planning publié pour l'équipe. Utilisez <strong>Envoyer à l'équipe</strong> dans l'onglet Planning.
+           </div>`;
+
+      const srcGrid = pub?.grid || state.grid;
+      const srcAbs = pub?.absences || state.absences;
+
+      if (state.mobileMode === 'day') {
+        const day = DAYS.find(d => d.id === state.mobileDay) || DAYS[0];
+        const absList = srcAbs[day.id] || [];
+        const rows = POSTS.filter(p => !p.isSpacer).map(p => {
+          const c = srcGrid[p.id]?.[day.id] || {};
+          const badge = c.gray ? 'Fermé' : (c.agent || '—');
+          return `<div class="flex items-center justify-between py-1.5 border-b border-slate-100 text-xs">
+            <span class="font-medium text-slate-700">${p.id} · ${state.customLabels[p.id] ?? p.name}</span>
+            <span class="font-bold text-slate-900">${badge}</span>
+          </div>`;
+        }).join('');
+        container.innerHTML = `${banner}
+          <div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <button id="mob-prev-day" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold">←</button>
+              <div class="text-sm font-bold text-slate-900">${day.full}</div>
+              <button id="mob-next-day" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold">→</button>
+            </div>
+            ${absList.length ? `<div class="text-xs text-rose-700 bg-rose-50 rounded-xl px-3 py-2">Absents : ${absList.join(', ')}</div>` : ''}
+            <div>${rows}</div>
+          </div>`;
+        const idx = DAYS.findIndex(d => d.id === day.id);
+        document.getElementById('mob-prev-day')?.addEventListener('click', () => {
+          state.mobileDay = DAYS[Math.max(0, idx - 1)].id;
+          renderMobile();
+        });
+        document.getElementById('mob-next-day')?.addEventListener('click', () => {
+          state.mobileDay = DAYS[Math.min(DAYS.length - 1, idx + 1)].id;
+          renderMobile();
+        });
+        return;
+      }
+
+      if (state.mobileMode === 'month') {
+        const activePosts = POSTS.filter(p => !p.isSpacer);
+        const sectorTint = {
+          macro: 'bg-yellow-50/70',
+          ihc: 'bg-violet-50/70',
+          micro: 'bg-emerald-50/70',
+          biomo: 'bg-orange-50/70',
+          cyto: 'bg-cyan-50/70',
+          other: 'bg-slate-50',
+          late: 'bg-amber-50/70'
+        };
+        const headCols = DAYS.map(d => `<th class="px-1.5 py-2 border-b border-r border-slate-200 whitespace-nowrap">${d.label}</th>`).join('');
+        const bodyRows = activePosts.map((p, rIdx) => {
+          const rowBg = rIdx % 2 === 0 ? 'bg-white' : (sectorTint[p.sector] || 'bg-slate-50');
+          const cells = DAYS.map(d => {
+            const c = srcGrid[p.id]?.[d.id] || {};
+            const txt = c.gray ? '—' : (c.agent || '');
+            return `<td class="px-1.5 py-1.5 border-b border-r border-slate-100 text-center font-semibold ${c.orange ? 'bg-orange-200 text-orange-950' : (c.yellow ? 'bg-yellow-200 text-yellow-950' : '')}">${txt}</td>`;
+          }).join('');
+          return `<tr class="${rowBg}">
+            <td class="sticky-col ${rowBg} px-2 py-1.5 border-b border-r border-slate-200 font-medium whitespace-nowrap">${p.id} ${getShortPostLabel(p)}</td>
+            ${cells}
+          </tr>`;
+        }).join('');
+        container.innerHTML = `${banner}
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full border-collapse text-[11px]">
+              <thead class="bg-slate-100 text-slate-700"><tr><th class="sticky-col bg-slate-100 px-2 py-2 border-b border-r border-slate-200 text-left">Poste</th>${headCols}</tr></thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      const agent = state.mobileAgent || ALL_AGENTS[0];
+      const opts = ALL_AGENTS.map(a => `<option value="${a}" ${a === agent ? 'selected' : ''}>${a}</option>`).join('');
+      const dayCards = DAYS.map(d => {
+        const isAbs = (srcAbs[d.id] || []).includes(agent);
+        const posts = POSTS.filter(p => srcGrid[p.id]?.[d.id]?.agent === agent).map(p => getMobilePostLabel(p));
+        const label = isAbs ? 'Absent' : (posts.length ? posts.join(', ') : 'Repos / Libre');
+        return `<div class="flex items-center justify-between py-1.5 border-b border-slate-100 text-xs">
+          <span class="font-medium text-slate-700">${d.label}</span>
+          <span class="font-bold ${isAbs ? 'text-rose-600' : 'text-slate-900'}">${label}</span>
+        </div>`;
+      }).join('');
+      container.innerHTML = `${banner}
+        <div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">Agent :</span>
+            <select id="mob-agent-select" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">${opts}</select>
+          </div>
+          <div>${dayCards}</div>
+        </div>`;
+      document.getElementById('mob-agent-select')?.addEventListener('change', (e) => {
+        state.mobileAgent = e.target.value;
+        saveState();
+        renderMobile();
+      });
+    }
+
+    function renderAll() {
+      renderPlanning();
+      renderSkills();
+      renderTotals();
+      renderMobile();
+    }
+
+    // Collage direct Excel (Ctrl+V) sur les absences et la grille
+    document.addEventListener('paste', (e) => {
+      const target = e.target;
+      if (!target || target.tagName === 'TEXTAREA' || (target.tagName === 'INPUT' && !target.classList.contains('post-label-input'))) return;
+      const pasteType = target.dataset?.pasteType || lastFocusedTarget?.type;
+      if (!pasteType) return;
+
+      const text = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+      if (!text.trim()) return;
+      e.preventDefault();
+
+      const rows = text.replace(/\r\n/g, '\n').split('\n').filter(r => r.length > 0);
+      const startRow = parseInt(target.dataset?.rowIdx ?? lastFocusedTarget?.rowIdx ?? 0, 10);
+      const startCol = parseInt(target.dataset?.colIdx ?? lastFocusedTarget?.colIdx ?? 0, 10);
+
+      if (pasteType === 'abs' || pasteType === 'abs-we') {
+        const startDayId = target.dataset?.absDay || lastFocusedTarget?.dayId || DAYS[startCol]?.id || 'd0';
+        rows.forEach((line, rOff) => {
+          const slotIdx = startRow + rOff;
+          if (slotIdx >= 15) return;
+          const cols = line.split('\t');
+          cols.forEach((rawVal, cOff) => {
+            const slot = mapAbsencePasteSlot(startDayId, cOff);
+            if (!slot) return;
+            const ag = rawVal.trim().toUpperCase();
+            if (!Array.isArray(state.absences[slot.dayId])) state.absences[slot.dayId] = [];
+            if (!ag) {
+              state.absences[slot.dayId][slotIdx] = '';
+            } else if (ALL_AGENTS.includes(ag)) {
+              const filtered = state.absences[slot.dayId].filter((v, i) => v !== ag || i === slotIdx);
+              filtered[slotIdx] = ag;
+              state.absences[slot.dayId] = filtered;
+            }
+          });
+        });
+        Object.keys(state.absences).forEach(k => {
+          state.absences[k] = (state.absences[k] || []).filter(Boolean);
+        });
+        saveState();
+        renderAll();
+        showToast('Absences collées depuis Excel');
+        return;
+      }
+
+      if (pasteType === 'post') {
+        rows.forEach((line, rOff) => {
+          const post = POSTS[startRow + rOff];
+          if (!post) return;
+          const cols = line.split('\t');
+          cols.forEach((rawVal, cOff) => {
+            const day = DAYS[startCol + cOff];
+            if (!day) return;
+            const val = rawVal.trim().toUpperCase();
+            if (!val || val === '—' || val === '-') {
+              clearPostCell(post.id, day.id);
+            } else if (ALL_AGENTS.includes(val)) {
+              state.grid[post.id][day.id] = { agent: val, locked: true, gray: false, red: false, yellow: false, orange: false };
+            }
+          });
+        });
+        saveState();
+        renderAll();
+        showToast('Plage collée depuis Excel');
+      }
+    });
+
+    // Touche Suppr / Retour arrière pour effacer la cellule ou sélection
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
+
+      const coords = getSelectedCoords();
+      if (coords.length > 0) {
+        e.preventDefault();
+        coords.forEach(({ r, c }) => {
+          const p = POSTS[r];
+          const d = DAYS[c];
+          if (p && d) clearPostCell(p.id, d.id);
+        });
+        selectedCells.clear();
+        selectionRange = null;
+        updateCopySelectionBtn();
+        saveState();
+        renderAll();
+        showToast(`${coords.length} case(s) effacée(s)`);
+        return;
+      }
+
+      if (lastFocusedTarget?.type === 'post') {
+        e.preventDefault();
+        clearPostCell(lastFocusedTarget.postId, lastFocusedTarget.dayId);
+        saveState();
+        closePopover();
+        renderAll();
+        showToast('Case effacée');
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (isDraggingSelection) {
+        isDraggingSelection = false;
+        updateCopySelectionBtn();
+      }
+      if (fillDragState) {
+        fillDragState = null;
+        saveState();
+        renderAll();
+        showToast('Recopie terminée');
+      }
+    });
+
+    // Onglets
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.dataset.tab === tab;
+          b.className = active
+            ? 'tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition'
+            : 'tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        if (tab === 'skills') renderSkills();
+        if (tab === 'totals') renderTotals();
+        if (tab === 'mobile') renderMobile();
+      });
+    });
+
+    // Boutons principaux
+    document.getElementById('btn-generate')?.addEventListener('click', generateSchedule);
+    const btnToggleWeekend = document.getElementById('btn-toggle-weekend');
+    btnToggleWeekend?.addEventListener('click', () => {
+      state.showWeekend = !state.showWeekend;
+      btnToggleWeekend.textContent = state.showWeekend ? 'Masquer Sam/Dim' : 'Afficher Sam/Dim';
+      saveState();
+      renderPlanning();
+    });
+    document.getElementById('btn-toggle-select-mode')?.addEventListener('click', (e) => {
+      multiSelectMode = !multiSelectMode;
+      e.target.textContent = `Sélection multiple : ${multiSelectMode ? 'ON' : 'OFF'}`;
+      if (!multiSelectMode) {
+        selectedCells.clear();
+        selectionRange = null;
+        updateCopySelectionBtn();
+        renderPlanning();
+      }
+    });
+    document.getElementById('btn-clear-selection')?.addEventListener('click', () => {
+      const coords = getSelectedCoords();
+      coords.forEach(({ r, c }) => {
+        const p = POSTS[r];
+        const d = DAYS[c];
+        if (p && d) clearPostCell(p.id, d.id);
+      });
+      selectedCells.clear();
+      selectionRange = null;
+      updateCopySelectionBtn();
+      saveState();
+      renderAll();
+      showToast('Sélection effacée');
+    });
+    document.getElementById('btn-clear-keep-abs')?.addEventListener('click', () => {
+      POSTS.forEach(p => { state.grid[p.id] = {}; });
+      saveState();
+      renderAll();
+      showToast('Planning vidé (absences conservées)');
+    });
+    document.getElementById('btn-clear-abs-quick')?.addEventListener('click', () => {
+      state.absences = {};
+      saveState();
+      renderAll();
+      showToast('Toutes les absences effacées');
+    });
+
+    // Modale absences
+    const absModal = document.getElementById('abs-modal');
+    document.getElementById('btn-open-abs-modal')?.addEventListener('click', () => absModal?.classList.remove('hidden'));
+    document.getElementById('abs-modal-close')?.addEventListener('click', () => absModal?.classList.add('hidden'));
+    document.getElementById('abs-modal-cancel')?.addEventListener('click', () => absModal?.classList.add('hidden'));
+    document.getElementById('btn-clear-all-abs')?.addEventListener('click', () => {
+      state.absences = {};
+      saveState();
+      absModal?.classList.add('hidden');
+      renderAll();
+      showToast('Toutes les absences effacées');
+    });
+    document.getElementById('btn-apply-abs-paste')?.addEventListener('click', () => {
+      const raw = document.getElementById('abs-paste-area')?.value || '';
+      const rows = raw.replace(/\r\n/g, '\n').split('\n').filter(Boolean);
+      rows.forEach((line, rIdx) => {
+        if (rIdx >= 15) return;
+        const cols = line.split('\t');
+        cols.forEach((val, cIdx) => {
+          const slot = mapAbsencePasteSlot(DAYS[0]?.id || 'd0', cIdx);
+          if (!slot) return;
+          const ag = val.trim().toUpperCase();
+          if (!Array.isArray(state.absences[slot.dayId])) state.absences[slot.dayId] = [];
+          if (ag && ALL_AGENTS.includes(ag) && !state.absences[slot.dayId].includes(ag)) {
+            state.absences[slot.dayId][rIdx] = ag;
+          }
+        });
+      });
+      saveState();
+      absModal?.classList.add('hidden');
+      renderAll();
+      showToast('Absences importées');
+    });
+
+    // Popover actions
+    document.getElementById('popover-close')?.addEventListener('click', closePopover);
+    document.getElementById('popover-close-btn')?.addEventListener('click', closePopover);
+    document.getElementById('popover-clear')?.addEventListener('click', () => {
+      if (!activePopoverCell) return;
+      clearPostCell(activePopoverCell.postId, activePopoverCell.dayId);
+      saveState();
+      closePopover();
+      renderAll();
+    });
+    const syncPopoverChecks = () => {
+      if (!activePopoverCell) return;
+      const { postId, dayId } = activePopoverCell;
+      const cell = state.grid[postId]?.[dayId] || {};
+      const gray = document.getElementById('popover-gray').checked;
+      const red = document.getElementById('popover-red').checked;
+      const yellow = document.getElementById('popover-yellow').checked;
+      const l6Group = state.skills.L6 || [];
+      const orangeChecked = document.getElementById('popover-orange').checked;
+      const orange = !EXCLUDED_L69_AGENTS.includes(cell.agent) && !l6Group.includes(cell.agent) && orangeChecked;
+      applyColorStateFromPopover(postId, dayId, cell.agent || '', yellow, orange, red, gray);
+      saveState();
+      renderAll();
+    };
+    document.getElementById('popover-gray')?.addEventListener('change', syncPopoverChecks);
+    document.getElementById('popover-red')?.addEventListener('change', syncPopoverChecks);
+    document.getElementById('popover-yellow')?.addEventListener('change', syncPopoverChecks);
+    document.getElementById('popover-orange')?.addEventListener('change', syncPopoverChecks);
+
+    // Publication locale + synchro Supabase
+    document.getElementById('btn-publish-mobile')?.addEventListener('click', () => {
+      const nextVer = (state.published?.version || 0) + 1;
+      state.published = {
+        version: nextVer,
+        date: new Date().toLocaleString('fr-FR'),
+        grid: JSON.parse(JSON.stringify(state.grid)),
+        absences: JSON.parse(JSON.stringify(state.absences))
+      };
+      saveState();
+      renderMobile();
+      showToast(`Version ${nextVer} prête pour l'équipe`);
+    });
+
+    document.getElementById('mobile-mode-agent').addEventListener('click', () => {
+      state.mobileMode = 'agent';
+      document.getElementById('mobile-mode-agent').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+      document.getElementById('mobile-mode-day').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('mobile-mode-month').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      renderMobile();
+    });
+    document.getElementById('mobile-mode-day').addEventListener('click', () => {
+      state.mobileMode = 'day';
+      document.getElementById('mobile-mode-day').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+      document.getElementById('mobile-mode-agent').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('mobile-mode-month').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      renderMobile();
+    });
+    document.getElementById('mobile-mode-month').addEventListener('click', () => {
+      state.mobileMode = 'month';
+      document.getElementById('mobile-mode-month').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+      document.getElementById('mobile-mode-agent').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('mobile-mode-day').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      renderMobile();
+    });
+
+    const monthSelector = document.getElementById('month-selector');
+    if (monthSelector) {
+      monthSelector.innerHTML = MONTHS_2027.map(m => `<option value="${m.key}">${m.label}</option>`).join('');
+      monthSelector.addEventListener('change', (e) => switchMonth(e.target.value));
+    }
+
+    document.getElementById('totals-scope-month')?.addEventListener('click', () => {
+      totalsScope = 'month';
+      renderTotals();
+    });
+    document.getElementById('totals-scope-year')?.addEventListener('click', () => {
+      totalsScope = 'year';
+      renderTotals();
+    });
+
+    // Initialisation
+    loadState();
+    if (monthSelector) monthSelector.value = currentMonthKey;
+    if (btnToggleWeekend) btnToggleWeekend.textContent = state.showWeekend ? 'Masquer Sam/Dim' : 'Afficher Sam/Dim';
+    renderAll();
+  </script>
+
+  <!-- Connexion Supabase (projet kmdcidgdwmclsbfsftlt) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://kmdcidgdwmclsbfsftlt.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_FzscI7YK66HtB6XOirkhBA_52Jkcsvc';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    document.getElementById('btn-publish-mobile')?.addEventListener('click', async () => {
+      try {
+        if (typeof state === 'undefined' || !state.published) return;
+        const monthKey = typeof currentMonthKey !== 'undefined' ? currentMonthKey : '2027-01';
+        const payload = {
+          month: monthKey,
+          version: state.published.version,
+          publishedAt: state.published.date,
+          customLabels: state.customLabels,
+          grid: state.published.grid,
+          absences: state.published.absences
+        };
+        const { error } = await sb
+          .from('published_plannings')
+          .upsert({
+            month_key: monthKey,
+            version: state.published.version,
+            published_at: new Date().toISOString(),
+            payload
+          }, { onConflict: 'month_key' });
+
+        if (error) {
+          showToast('Erreur Supabase : ' + error.message);
+        } else if (typeof showToast === 'function') {
+          showToast('Planning envoyé en ligne (Supabase) !');
+        }
+      } catch (e) {
+        showToast('Erreur : ' + e.message);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('vue') !== 'equipe') return;
+      const monthKey = typeof currentMonthKey !== 'undefined' ? currentMonthKey : '2027-01';
+      const { data, error } = await sb
+        .from('published_plannings')
+        .select('version, published_at, payload')
+        .eq('month_key', monthKey)
+        .maybeSingle();
+
+      if (!error && data && data.payload && typeof state !== 'undefined') {
+        state.published = {
+          version: data.version,
+          date: data.payload.publishedAt || data.published_at,
+          grid: data.payload.grid,
+          absences: data.payload.absences
+        };
+        if (data.payload.customLabels) state.customLabels = data.payload.customLabels;
+        if (typeof renderMobile === 'function') renderMobile();
+      }
+    });
+  </script>
+</body>
+</html>
